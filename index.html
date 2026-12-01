@@ -36,7 +36,49 @@ input,textarea,select{font:inherit;color:inherit}
 kbd{font-family:var(--mono);font-size:10.5px;background:#fff;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--muted)}
 
 /* ---------- shell ---------- */
-.app{display:grid;grid-template-columns:64px 1fr;height:100vh}
+.app{display:grid;grid-template-columns:212px 1fr;height:100vh}
+.side{background:#0c0e14;display:flex;flex-direction:column;padding:14px 10px;gap:2px;color:#c4c8d4;min-width:0}
+.side .brand{display:flex;align-items:center;gap:10px;padding:2px 6px 16px}
+.side .brand .logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#5b74ff,#3352ff);display:grid;place-items:center;flex:none}
+.side .brand b{display:block;color:#fff;font-size:14.5px;letter-spacing:-.2px}
+.side .brand span{font-size:11.5px;color:#7f869a}
+.side .grp{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:#5f6679;padding:14px 10px 6px}
+.side button[data-v]{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:#a9afc0;font-size:13px;font-weight:500;text-align:left;transition:.12s;position:relative}
+.side button[data-v]:hover{background:#171a24;color:#fff}
+.side button[data-v].on{background:#1f2333;color:#fff}
+.side button[data-v].on::before{content:"";position:absolute;left:-10px;top:9px;bottom:9px;width:3px;border-radius:2px;background:#6b83ff}
+.side .badge{margin-left:auto;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.side .sp{flex:1}
+.side .helpbox{background:#161925;border:1px solid #232838;border-radius:10px;padding:12px;margin-bottom:8px}
+.side .helpbox b{display:block;color:#fff;font-size:12.8px}
+.side .helpbox span{display:block;font-size:12px;color:#8a90a2;margin:2px 0 10px}
+.side .helpbox .btn{width:100%;justify-content:center;background:#3352ff;border-color:#3352ff;color:#fff;box-shadow:none}
+.side .kb{display:flex;align-items:center;justify-content:space-between;height:32px;padding:0 10px;border-radius:8px;color:#7f869a;font-size:12px}
+.side .kb:hover{background:#171a24;color:#fff}
+.side .kb kbd{background:#1f2333;border-color:#2c3245;color:#a9afc0}
+.hint{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--acc-100);border-left:3px solid var(--acc);border-radius:9px;padding:9px 12px;font-size:13px;color:var(--ink2);margin-bottom:14px;box-shadow:var(--sh1)}
+.hint .hi{flex:none;width:22px;height:22px;border-radius:6px;background:var(--acc-50);color:var(--acc);display:grid;place-items:center;font-size:12px;font-weight:700}
+.hint.done{border-color:var(--grn-100);border-left-color:var(--grn)}.hint.done .hi{background:var(--grn-50);color:var(--grn)}
+.logh{cursor:pointer;user-select:none}
+.logh .chev{margin-left:auto;transition:.2s;color:var(--faint)}
+.logh.open .chev{transform:rotate(180deg)}
+.plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.plan li{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.8px;background:var(--sunk)}
+.plan li b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:2px}
+.linkbtn{color:var(--acc);font-weight:600;font-size:12px;margin-left:auto;text-transform:none;letter-spacing:0}
+.syncchip{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--sunk);cursor:default}
+.syncchip::before{content:"";width:6px;height:6px;border-radius:50%;background:#12b76a;box-shadow:0 0 0 2px var(--grn-100)}
+.ibtn.acc{background:var(--acc-50);border-color:var(--acc-100);color:var(--acc);font-weight:600}
+/* spotlight tour */
+.spot{position:fixed;z-index:70;border-radius:12px;box-shadow:0 0 0 9999px rgba(12,14,20,.55),0 0 0 2px #fff,0 0 0 6px rgba(51,82,255,.55);transition:all .35s cubic-bezier(.4,0,.2,1);pointer-events:none}
+.tip{position:fixed;z-index:71;width:320px;background:#fff;border-radius:12px;box-shadow:var(--sh3);padding:16px;transition:all .35s cubic-bezier(.4,0,.2,1);animation:pop .2s ease}
+.tip .ct{font-size:11px;font-weight:600;color:var(--acc);text-transform:uppercase;letter-spacing:.6px}
+.tip h4{margin:4px 0 4px;font-size:15px;letter-spacing:-.2px}
+.tip p{margin:0;font-size:13px;color:var(--ink2);line-height:1.5}
+.tip .tf{display:flex;align-items:center;gap:6px;margin-top:14px}
+.tip .dots{display:flex;gap:4px;margin-right:auto}
+.tip .dots i{width:6px;height:6px;border-radius:50%;background:var(--line2)}.tip .dots i.on{background:var(--acc);width:16px;border-radius:3px}
+.tblock{position:fixed;inset:0;z-index:69}
 .rail{background:#0c0e14;display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px}
 .rail .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#5b74ff,#3352ff);display:grid;place-items:center;margin-bottom:14px;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset}
 .rail button{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;color:#8a90a2;position:relative;transition:.15s}
@@ -365,32 +407,35 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
   .mob a.btn{display:flex;justify-content:center;height:44px;margin-top:10px;text-decoration:none;color:var(--ink);font-size:14px}
   .mob a.btn.pri{color:#fff}
 }
-@media (max-width:1300px){.ws{grid-template-columns:270px minmax(0,1fr) 360px}.sources .src:nth-child(n+4){display:none}.stepper .st span{display:none}}
+.ws{grid-template-columns:280px minmax(0,1fr) 380px}
+@media (max-width:1400px){.ws{grid-template-columns:260px minmax(0,1fr) 350px}.stepper .st span{display:none}.app{grid-template-columns:196px 1fr}}
+@media (max-width:1250px){.crumbs{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
-  <aside class="rail" id="rail">
-    <div class="logo"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:18px;height:18px"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/><path d="M8.5 11h5M11 8.5v5"/></svg></div>
-    <button data-v="review" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span class="badge" id="railBadge">4</span><span class="tip">Review exceptions <kbd>1</kbd></span></button>
-    <button data-v="record"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="tip">Batch record <kbd>2</kbd></span></button>
-    <button data-v="impact"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 8l3.3 7.6M16.5 8l-3.3 7.6"/></svg><span class="tip">Impact across batches <kbd>3</kbd></span></button>
-    <button data-v="roi"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span class="tip">Business case <kbd>4</kbd></span></button>
-    <button data-v="process"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/></svg><span class="tip">Process and data model <kbd>5</kbd></span></button>
-    <button data-v="audit"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="tip">Audit trail <kbd>6</kbd></span></button>
+  <aside class="side" id="rail">
+    <div class="brand"><div class="logo"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:17px;height:17px"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div><div><b>BatchLens</b><span>Batch release</span></div></div>
+    <div class="grp">Workspace</div>
+    <button data-v="review" class="on" id="nav-review"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Review exceptions<span class="badge" id="railBadge">4</span></button>
+    <button data-v="impact" id="nav-impact"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 8l3.3 7.6M16.5 8l-3.3 7.6"/></svg>Other batches hit</button>
+    <button data-v="record"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Full batch record</button>
+    <button data-v="audit" id="nav-audit"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Audit trail</button>
+    <div class="grp">The idea</div>
+    <button data-v="roi"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Business case</button>
+    <button data-v="process"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/></svg>How it works</button>
     <div class="sp"></div>
-    <button id="helpBtn"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg><span class="tip">Shortcuts <kbd>?</kbd></span></button>
+    <div class="helpbox"><b>First time here?</b><span>A 1-minute tour of what each part does.</span><button class="btn sm" id="sideTour">Show me around</button></div>
+    <button class="kb" id="helpBtn">Keyboard shortcuts <kbd>?</kbd></button>
   </aside>
 
   <div class="main">
     <div class="top">
       <div class="crumbs">Plant 2 <i>/</i> OSD Block B <i>/</i> Batch release <i>/</i> <b class="mono" style="font-size:12.5px">MF-24117</b></div>
-      <div class="sources" title="Connected source systems">
-        <span class="src">eBMR</span><span class="src">LIMS</span><span class="src">CMMS</span><span class="src">ERP</span><span class="src">LMS</span><span class="src">DMS</span>
-        <span class="faint" style="font-size:11.5px;margin-left:4px">synced 2 min ago</span>
-      </div>
-      <button class="ibtn" id="aboutBtn" title="What's real and what's simulated"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About this prototype</button>
-      <button class="ibtn" id="resetBtn" title="Restart the demo"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset demo</button>
+      <span class="syncchip" title="Connected: eBMR (batch records), LIMS (lab), CMMS (maintenance and calibration), ERP (materials), LMS (training), DMS (SOPs). Synced 2 min ago.">6 plant systems connected</span>
+      <button class="ibtn acc" id="howBtn"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>How to use</button>
+      <button class="ibtn" id="aboutBtn" title="What's real and what's simulated">About</button>
+      <button class="ibtn" id="resetBtn" title="Restart the demo from the beginning"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Restart</button>
       <div class="avatar" title="Priya Nair, QA Manager">PN</div>
     </div>
 
@@ -419,17 +464,17 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
           <div class="tcard">
             <div class="ey">2-minute demo</div>
             <h2>You're the QA reviewer for batch MF-24117</h2>
-            <p>Instead of reading all 42 entries, BatchLens shows only the 4 that broke a rule. It then traces each one through equipment, calibration, lots, training and SOPs to explain it and find other batches affected.</p>
+            <p>Before a batch of tablets can be sold, QA reads its whole record. BatchLens shows only the 4 entries out of 42 that broke a rule, explains why each happened, and finds other batches hit by the same cause.</p>
             <div class="tsteps">
-              <div><b>1</b><span><strong>Investigate.</strong> The agent queries 6 plant systems and shows its working on a graph.</span></div>
-              <div><b>2</b><span><strong>Decide.</strong> Check the evidence, adjust severity and actions, and e-sign each deviation.</span></div>
-              <div><b>3</b><span><strong>Release or hold.</strong> Sign the batch decision. Everything lands in the audit trail.</span></div>
+              <div><b>1</b><span><strong>Watch</strong> the agent trace each problem through machines, calibration, materials, training and SOPs.</span></div>
+              <div><b>2</b><span><strong>Decide</strong> on each one: check the evidence, then sign.</span></div>
+              <div><b>3</b><span><strong>Release or hold</strong> the batch. Every action is logged.</span></div>
             </div>
             <div style="display:flex;gap:8px;align-items:center">
-              <button class="btn pri" id="tourGo">Investigate all 4 exceptions</button>
+              <button class="btn pri" id="tourGo">Start guided demo</button>
               <button class="btn" id="tourSkip">Explore on my own</button>
-              <span class="faint" style="margin-left:auto;font-size:12px">Press <kbd>?</kbd> for shortcuts</span>
             </div>
+            <div class="faint" style="font-size:12px;margin-top:10px">In a real plant the investigation runs automatically when the record closes. Here you can watch it happen.</div>
             <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)">Front-end prototype: data and agent reasoning are simulated. <a href="#" id="tourAbout" style="color:var(--acc);font-weight:600;text-decoration:none">What's real and how it would be built →</a></div>
           </div>
         </div>
@@ -643,7 +688,7 @@ const ME={name:"Priya Nair",role:"QA Manager"};
 
 /* ================= STATE ================= */
 let S;
-function fresh(){S={view:"review",sel:"EX3",prog:{},run:{},done:{},disp:{},draft:{},decision:null,audit:[],rec:{q:"",step:"all",ex:false},af:"all"};
+function fresh(){S={view:"review",sel:"EX3",prog:{},run:{},done:{},disp:{},draft:{},decision:null,audit:[],rec:{q:"",step:"all",ex:false},af:"all",logOpen:{},edit:{}};
   ORDER.forEach(k=>{S.prog[k]=0;const x=EX[k];S.draft[k]={sev:x.sev,c:[...x.capa]}});}
 fresh();
 
@@ -729,20 +774,28 @@ function renderCenter(){
     <span class="lb" style="left:${p(lo)}%">${lo}</span><span class="lb" style="left:${p(hi)}%">${hi}</span></div></div>`}
   fh+=`</div>`;
   const started=S.prog[k]>0||S.run[k];
+  const left=ORDER.filter(q=>!S.disp[q]).length;
+  const [hcls,hic,htx]=S.disp[k]?["done","✓",left?`Signed. Press <b>J</b> or the blue button at the top for the next exception (${left} left).`:`All 4 signed. Use the blue button at the top to release or hold the batch.`]
+    :S.done[k]?["","→",`Read the likely cause on the right and check its evidence. Agree? Press <b>Sign deviation</b>. Disagree? Change the severity first.`]
+    :S.run[k]?["","…","The agent is following links between plant records. Each box that lights up is a record it checked."]
+    :["","→","Not investigated yet. Press <b>Investigate</b> to watch the agent trace this problem."];
+  const logOpen=S.run[k]||S.logOpen[k];
   $("center").innerHTML=`<div class="cwrap">
+   <div class="hint ${hcls}" id="tHint"><span class="hi">${hic}</span><span>${htx}</span></div>
    <div class="xh"><div style="flex:1"><div class="mono faint" style="font-size:11.5px">ENTRY ${x.entry} · ${x.step.toUpperCase()}</div><h2>${x.title}</h2></div>
      ${S.done[k]?`<span class="chip c-grn" style="margin-top:4px">Investigated · ${x.trace.length} lookups</span>`:""}</div>
    ${fh}
-   <div class="panel"><div class="ph"><span class="t">How the agent traced it</span><span class="s">click any node for source data</span>
+   <div class="panel" id="tGraph"><div class="ph"><span class="t">How the agent traced it</span><span class="s">click a box to see its source record</span>
      <div class="legend"><span><i style="background:var(--red)"></i>Issue</span><span><i style="background:#12b76a"></i>Clears</span><span><i style="background:var(--acc)"></i>Context</span><span><i style="background:var(--pur)"></i>Batch</span></div></div>
      <div class="gwrap" id="gwrap">${graph(x,lit)}
        ${started?"":`<div class="cta"><div class="box"><button class="btn pri" id="runOne">Investigate this exception <kbd>I</kbd></button><p>Queries eBMR, CMMS, LIMS, ERP, LMS and DMS. About 4 seconds.</p></div></div>`}
      </div></div>
-   <div class="panel" ${started?"":'style="display:none"'}><div class="ph"><span class="t">Agent log</span><span class="s" id="tcount">${S.prog[k]} of ${x.trace.length} lookups</span></div>
-     <ul class="trace" id="trace">${x.trace.slice(0,S.prog[k]).map(traceLi).join("")}</ul>
+   <div class="panel" ${started?"":'style="display:none"'}><div class="ph logh ${logOpen?"open":""}" id="logH"><span class="t">Agent log</span><span class="s" id="tcount">${S.prog[k]} of ${x.trace.length} lookups across ${new Set(x.trace.map(t=>t[2])).size} systems</span><svg class="i chev" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg></div>
+     <ul class="trace" id="trace" ${logOpen?"":'style="display:none"'}>${x.trace.slice(0,S.prog[k]).map(traceLi).join("")}</ul>
      ${S.run[k]?`<div class="think" id="think" style="padding:0 14px 12px"><span class="spin"></span><span class="shim">Following the next link...</span></div>`:""}</div>
   </div>`;
   if(!started)$("runOne").onclick=()=>investigate(k);
+  if(started&&!S.run[k])$("logH").onclick=()=>{S.logOpen[k]=!S.logOpen[k];renderCenter()};
   bindGraph();
 }
 function bindGraph(){
@@ -812,18 +865,21 @@ function renderRight(){
   const bl=x.blast.length?`<div class="bl">${x.blast.map(b=>`<div class="bli"><b>${b[0]}</b><span class="act ${b[1]}">${b[1]}</span><span class="w">${BATCHES[b[0]]} · ${esc(b[2])}</span></div>`).join("")}</div>`
     :`<div class="bli"><b style="font-family:inherit">No other batch affected</b><span class="act None">None</span></div>`;
   $("right").innerHTML=`
-   <div class="colh"><div class="t">Disposition ${ro?'<span class="chip c-grn" style="margin-left:auto;text-transform:none;letter-spacing:0">Signed</span>':""}</div></div>
-   <div class="rsec"><h4>Proposed root cause</h4><div class="rc">${esc(x.rc)}</div>
-     <div class="confrow"><span>Confidence</span><div class="meter"><i style="width:${x.conf*100}%"></i></div><b style="color:var(--ink)">${Math.round(x.conf*100)}%</b></div>
+   <div class="colh"><div class="t">Your decision ${ro?'<span class="chip c-grn" style="margin-left:auto;text-transform:none;letter-spacing:0">Signed</span>':""}</div></div>
+   <div class="rsec" id="tCause"><h4>Likely cause</h4><div class="rc">${esc(x.rc)}</div>
+     <div class="confrow"><span>Agent confidence</span><div class="meter"><i style="width:${x.conf*100}%"></i></div><b style="color:var(--ink)">${Math.round(x.conf*100)}%</b></div>
      <ul class="evl">${x.ev.map(e=>`<li data-n="${e[1]}"><span class="ck">✓</span><span>${esc(e[0])}</span><span class="lk">${x.nodes[e[1]][6]||""}</span></li>`).join("")}</ul>
-     <div class="faint" style="font-size:11.5px;margin-top:6px">Hover evidence to see it on the graph.</div></div>
-   <div class="rsec"><h4>Other batches affected <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:500">${x.blast.filter(b=>b[0]!=="MF-24117").length} found</span></h4>${bl}</div>
-   <div class="rsec"><h4>Classification</h4>
+     <div class="faint" style="font-size:11.5px;margin-top:6px">Hover a line to see where it came from on the graph.</div></div>
+   <div class="rsec" id="tBlast"><h4>Other batches hit <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:500">${x.blast.filter(b=>b[0]!=="MF-24117").length} found</span></h4>${bl}</div>
+   <div class="rsec" id="tSev"><h4>Severity</h4>
      <div class="seg" id="seg">${["minor","major","critical"].map(s=>`<button data-s="${s}" class="${sev===s?"on":""}" ${ro?"disabled":""}>${s[0].toUpperCase()+s.slice(1)}${x.sev===s?'<span class="ai">AI</span>':""}</button>`).join("")}</div>
      ${!ro&&sev!==x.sev?`<div class="warn">You changed the agent's proposal (${x.sev}). The override is recorded in the audit trail.</div>`:""}
-     <label class="fl">Correction <span>· fix this occurrence</span></label><textarea class="ta" data-i="0" ${ro?"disabled":""}>${esc(c[0])}</textarea>
-     <label class="fl">Corrective action <span>· fix the cause</span></label><textarea class="ta" data-i="1" ${ro?"disabled":""}>${esc(c[1])}</textarea>
-     <label class="fl">Preventive action <span>· stop it happening anywhere</span></label><textarea class="ta" data-i="2" ${ro?"disabled":""}>${esc(c[2])}</textarea>
+   </div>
+   <div class="rsec"><h4>Action plan ${!ro?`<button class="linkbtn" id="editPlan">${S.edit[k]?"Done":"Edit"}</button>`:""}</h4>
+     ${S.edit[k]&&!ro?`<label class="fl">Fix this occurrence</label><textarea class="ta" data-i="0">${esc(c[0])}</textarea>
+     <label class="fl">Fix the cause</label><textarea class="ta" data-i="1">${esc(c[1])}</textarea>
+     <label class="fl">Stop it happening anywhere</label><textarea class="ta" data-i="2">${esc(c[2])}</textarea>`
+     :`<ol class="plan"><li><b>Fix this occurrence</b>${esc(c[0])}</li><li><b>Fix the cause</b>${esc(c[1])}</li><li><b>Stop it happening anywhere</b>${esc(c[2])}</li></ol>`}
    </div>
    <div class="signbar">${ro?`<div class="signed" style="flex:1">✓ Signed by ${d.by} · ${d.at}</div>`
      :`<span class="faint" style="font-size:12px">Drafted by agent. You decide.</span><button class="btn pri" id="signDev" style="margin-left:auto">Sign deviation <kbd>S</kbd></button>`}</div>`;
@@ -833,8 +889,56 @@ function renderRight(){
   if(ro)return;
   document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{dr.sev=b.dataset.s;renderRight();renderQueue()});
   document.querySelectorAll(".ta").forEach(t=>t.oninput=()=>dr.c[+t.dataset.i]=t.value);
+  $("editPlan").onclick=()=>{S.edit[k]=!S.edit[k];renderRight()};
   $("signDev").onclick=()=>openSignDev(k);
 }
+
+/* ================= GUIDED TOUR ================= */
+const TOUR=[
+ ["#qlist","The only 4 that need you","Out of 42 entries in this batch record, these 4 broke a rule. Everything else passed automatically. Highest risk is on top.","right"],
+ ["#tGraph","How the agent worked it out","The agent followed links between records: the reading, the machine, its sensor, the sensor's calibration. Red boxes are problems, green ones rule things out. Click any box to see the record behind it.","bottom"],
+ ["#tCause","The likely cause, with proof","Each claim is backed by evidence from a source system. Hover a line to see it on the graph.","left"],
+ ["#tBlast","The catch most tools miss","Other batches that share the same cause. Here, a batch already released to market used the same dryer.","left"],
+ ["#tSev","You stay in charge","The agent proposes a severity (marked AI). You can change it; any change is logged.","left"],
+ ["#signDev","Sign it","When you agree, sign. The next exception opens automatically.","top"],
+ ["#cta","Your next step, always","This button tells you what to do next. After the 4 sign-offs it opens the batch decision: release or hold.","bottom"],
+ ["#nav-impact","Also worth a look","See every other batch affected in one place, and every action in the audit trail.","right"]];
+let TI=-1;
+function tourStart(){
+  $("tour").style.display="none";go("review");
+  if(!allDone()){investigateAll();const w=setInterval(()=>{if(allDone()){clearInterval(w);select("EX3");setTimeout(()=>tourShow(0),350)}},300);return}
+  if(S.disp.EX3)select(ORDER.find(k=>!S.disp[k])||"EX3");else select("EX3");
+  setTimeout(()=>tourShow(0),200);
+}
+function tourEnd(){TI=-1;document.querySelectorAll(".spot,.tip,.tblock").forEach(e=>e.remove())}
+function tourShow(i){
+  tourEnd();TI=i;
+  let[sel,h,p,side]=TOUR[i];let el=document.querySelector(sel);
+  if(!el||!el.offsetParent){if(i+1<TOUR.length)return tourShow(i+1);return tourEnd()}
+  el.scrollIntoView({block:"nearest"});
+  const r=el.getBoundingClientRect(),pad=6;
+  const blk=document.createElement("div");blk.className="tblock";blk.onclick=tourEnd;document.body.appendChild(blk);
+  const sp=document.createElement("div");sp.className="spot";
+  Object.assign(sp.style,{left:r.left-pad+"px",top:r.top-pad+"px",width:r.width+pad*2+"px",height:Math.min(r.height,innerHeight-r.top-12)+pad*2+"px"});
+  document.body.appendChild(sp);
+  const t=document.createElement("div");t.className="tip";
+  t.innerHTML=`<div class="ct">Step ${i+1} of ${TOUR.length}</div><h4>${h}</h4><p>${p}</p>
+   <div class="tf"><div class="dots">${TOUR.map((_,j)=>`<i class="${j===i?"on":""}"></i>`).join("")}</div>
+   ${i?'<button class="btn sm" id="tB">Back</button>':'<button class="btn sm" id="tS">Skip</button>'}
+   <button class="btn sm pri" id="tN">${i===TOUR.length-1?"Got it":"Next"}</button></div>`;
+  document.body.appendChild(t);
+  const W=320,H=t.offsetHeight,g=16;let x,y;
+  if(side==="right"){x=r.right+g;y=r.top}
+  else if(side==="left"){x=r.left-W-g;y=r.top}
+  else if(side==="top"){x=r.left+r.width/2-W/2;y=r.top-H-g}
+  else{x=r.left+r.width/2-W/2;y=Math.min(r.bottom,innerHeight-H-20)+g}
+  x=Math.max(12,Math.min(x,innerWidth-W-12));y=Math.max(12,Math.min(y,innerHeight-H-12));
+  t.style.left=x+"px";t.style.top=y+"px";
+  $("tN").onclick=()=>i+1<TOUR.length?tourShow(i+1):tourEnd();
+  if($("tB"))$("tB").onclick=()=>tourShow(i-1);
+  if($("tS"))$("tS").onclick=tourEnd;
+}
+addEventListener("resize",()=>{if(TI>=0)tourShow(TI)});
 
 /* ================= MODALS ================= */
 function modal(html){$("modal").innerHTML=html;$("mbg").classList.add("on")}
@@ -987,9 +1091,9 @@ function about(e){e&&e.preventDefault();modal(`<div class="mh"><h3>About this pr
   <div class="mf"><button class="btn" onclick="closeModal()">Close</button></div>`)}
 $("aboutBtn").onclick=about;$("tourAbout").onclick=about;$("footAbout").onclick=about;
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){closeModal();document.querySelector(".insp")?.remove();return}
+  if(e.key==="Escape"){tourEnd();closeModal();document.querySelector(".insp")?.remove();return}
   if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)||$("mbg").classList.contains("on"))return;
-  const views=["review","record","impact","roi","process","audit"];
+  const views=["review","impact","record","audit","roi","process"];if(TI>=0){if(e.key==="ArrowRight")$("tN")?.click();if(e.key==="ArrowLeft")$("tB")?.click();return}
   if(/^[1-6]$/.test(e.key)){go(views[+e.key-1]);return}
   if(e.key==="?"){help();return}
   if($("tour").style.display!=="none"&&S.view==="review"){if(e.key==="I"){investigateAll()}return}
@@ -1003,9 +1107,9 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ================= INIT ================= */
-$("tourGo").onclick=investigateAll;
+$("tourGo").onclick=tourStart;$("sideTour").onclick=tourStart;$("howBtn").onclick=tourStart;
 $("tourSkip").onclick=()=>{$("tour").style.display="none"};
-$("resetBtn").onclick=()=>{ORDER.forEach(k=>S.run[k]=false);fresh();boot();$("tour").style.display="grid";go("review");toast("Demo reset")};
+$("resetBtn").onclick=()=>{tourEnd();ORDER.forEach(k=>S.run[k]=false);fresh();boot();$("tour").style.display="grid";go("review");toast("Demo reset")};
 function renderAll(){renderHeader();renderQueue();renderCenter();renderRight();if(S.view!=="review")go(S.view)}
 function boot(){log("system","eBMR","Batch record closed","MF-24117 submitted for QA review by K. Iyer, 42 entries");
   log("system","BatchLens","Rules check complete","42 entries checked against master batch record: 38 passed, 4 exceptions");renderAll()}
