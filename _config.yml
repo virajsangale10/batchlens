@@ -1,0 +1,6 @@
+title: BatchLens
+description: Review-by-exception batch release for pharma QA
+theme: jekyll-theme-primer
+exclude:
+  - backend/run.mjs
+  - README.md

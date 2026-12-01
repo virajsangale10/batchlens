@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BatchLens · Batch release workspace</title>
+<meta name="description" content="Review-by-exception batch release for pharma QA. An agent traces each exception through equipment, calibration, lots, training and SOPs, and finds every other batch it affects. Prototype by Viraj Sangale.">
+<meta property="og:title" content="BatchLens: review-by-exception batch release">
+<meta property="og:description" content="Show QA only what broke, explain why, and find every other batch it touched. Clickable prototype with synthetic data.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233352ff'/%3E%3Ccircle cx='14' cy='14' r='7' fill='none' stroke='white' stroke-width='2.6'/%3E%3Cpath d='M19 19l6 6' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f7f8;--panel:#fff;--sunk:#fafafb;--ink:#0b0c0f;--ink2:#2a2d35;--muted:#6b6f7b;--faint:#9a9eaa;
+  --line:#ebecef;--line2:#dfe1e6;
+  --acc:#3352ff;--acc-50:#eef1ff;--acc-100:#dde3ff;
+  --red:#d92d20;--red-50:#fef3f2;--red-100:#fee4e2;
+  --amb:#b54708;--amb-50:#fffaeb;--amb-100:#fef0c7;
+  --grn:#067647;--grn-50:#ecfdf3;--grn-100:#d1fadf;
+  --pur:#6941c6;--pur-50:#f4f3ff;--pur-100:#e9e5ff;
+  --sh1:0 1px 2px rgba(16,24,40,.05);--sh2:0 4px 12px -2px rgba(16,24,40,.08),0 2px 4px -2px rgba(16,24,40,.04);
+  --sh3:0 24px 48px -12px rgba(16,24,40,.22);
+  --r:10px;--mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:13.5px/1.5 Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);
+  -webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01";overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+input,textarea,select{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:12px}
+.muted{color:var(--muted)}.faint{color:var(--faint)}
+kbd{font-family:var(--mono);font-size:10.5px;background:#fff;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--muted)}
+
+/* ---------- shell ---------- */
+.app{display:grid;grid-template-columns:64px 1fr;height:100vh}
+.rail{background:#0c0e14;display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px}
+.rail .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#5b74ff,#3352ff);display:grid;place-items:center;margin-bottom:14px;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset}
+.rail button{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;color:#8a90a2;position:relative;transition:.15s}
+.rail button:hover{background:#1a1d27;color:#e6e8ef}
+.rail button.on{background:#1f2333;color:#fff}
+.rail button.on::before{content:"";position:absolute;left:-10px;top:12px;bottom:12px;width:3px;border-radius:2px;background:#6b83ff}
+.rail button .tip{position:absolute;left:54px;background:#0c0e14;color:#fff;font-size:12px;padding:5px 9px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:.12s;z-index:30}
+.rail button:hover .tip{opacity:1}
+.rail .badge{position:absolute;top:7px;right:7px;min-width:15px;height:15px;border-radius:8px;background:var(--red);color:#fff;font-size:9.5px;font-weight:700;display:grid;place-items:center;padding:0 3px}
+.rail .sp{flex:1}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.main{display:flex;flex-direction:column;min-width:0;height:100vh}
+
+.top{height:50px;flex:none;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+.crumbs{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--muted)}
+.crumbs b{color:var(--ink);font-weight:600}
+.crumbs i{font-style:normal;color:var(--faint)}
+.sources{display:flex;gap:6px;margin-left:auto;align-items:center}
+.src{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px 2px 7px;background:var(--sunk)}
+.src::before{content:"";width:6px;height:6px;border-radius:50%;background:#12b76a;box-shadow:0 0 0 2px var(--grn-100)}
+.ibtn{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2);background:#fff}
+.ibtn:hover{background:var(--sunk)}
+.avatar{width:30px;height:30px;border-radius:50%;background:#e9e5ff;color:var(--pur);display:grid;place-items:center;font-weight:700;font-size:11.5px}
+
+.bhead{flex:none;background:var(--panel);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:28px}
+.bt .k{font-size:11px;color:var(--muted);font-weight:500}
+.bt .v{font-weight:600;font-size:14px}
+.bt h1{font-size:17px;margin:0;font-weight:650;letter-spacing:-.2px;display:flex;align-items:center;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.c-amb{background:var(--amb-50);color:var(--amb);box-shadow:0 0 0 1px var(--amb-100) inset}
+.c-red{background:var(--red-50);color:var(--red);box-shadow:0 0 0 1px var(--red-100) inset}
+.c-grn{background:var(--grn-50);color:var(--grn);box-shadow:0 0 0 1px var(--grn-100) inset}
+.stepper{display:flex;align-items:center;gap:6px;margin-left:auto}
+.st{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--faint);font-weight:500}
+.st .d{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;font-size:10.5px;font-weight:700}
+.st.cur{color:var(--ink)}.st.cur .d{border-color:var(--acc);color:var(--acc);box-shadow:0 0 0 3px var(--acc-50)}
+.st.ok{color:var(--ink2)}.st.ok .d{background:var(--acc);border-color:var(--acc);color:#fff}
+.st-line{width:22px;height:1.5px;background:var(--line2)}
+.btn{height:34px;padding:0 14px;border-radius:8px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:#fff;box-shadow:var(--sh1);transition:.12s;white-space:nowrap}
+.btn:hover{background:var(--sunk)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 1px 2px rgba(51,82,255,.3),0 0 0 1px rgba(255,255,255,.12) inset}
+.btn.pri:hover{background:#2443ec}
+.btn.dk{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn kbd{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.22);color:inherit}
+.btn.sm{height:28px;padding:0 10px;font-size:12px}
+
+.content{flex:1;min-height:0;position:relative}
+.view{display:none;height:100%}.view.on{display:block}
+.pad{padding:22px 24px;height:100%;overflow:auto}
+
+/* ---------- review workspace ---------- */
+.ws{display:grid;grid-template-columns:300px minmax(0,1fr) 400px;height:100%}
+.col{overflow:auto;min-height:0}
+.col.q{border-right:1px solid var(--line);background:var(--panel)}
+.col.c{background:var(--bg)}
+.col.r{border-left:1px solid var(--line);background:var(--panel)}
+.colh{position:sticky;top:0;background:inherit;z-index:2;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.colh .t{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:8px}
+.sum{display:flex;gap:6px;margin-top:10px}
+.sum div{flex:1;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--sunk)}
+.sum b{display:block;font-size:17px;font-weight:650;letter-spacing:-.3px}
+.sum span{font-size:11px;color:var(--muted)}
+.qlist{padding:10px;display:flex;flex-direction:column;gap:6px}
+.qi{border:1px solid var(--line);border-radius:9px;padding:11px 12px;cursor:pointer;background:#fff;transition:.12s;position:relative}
+.qi:hover{border-color:var(--line2);box-shadow:var(--sh1)}
+.qi.sel{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-50)}
+.qi .r1{display:flex;align-items:center;gap:7px}
+.qi .tt{font-weight:600;font-size:13px;line-height:1.35}
+.qi .meta{font-size:11.5px;color:var(--muted);margin-top:3px}
+.qi .r3{display:flex;align-items:center;gap:6px;margin-top:9px}
+.sev{font-size:10.5px;font-weight:700;letter-spacing:.4px;padding:1px 6px;border-radius:4px;text-transform:uppercase}
+.sev.major,.sev.critical{background:var(--red-50);color:var(--red)}
+.sev.minor{background:var(--amb-50);color:var(--amb)}
+.state{font-size:11.5px;display:flex;align-items:center;gap:5px;color:var(--muted);margin-left:auto}
+.state.ok{color:var(--grn)}.state.ready{color:var(--acc)}
+.prog{height:3px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:9px}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.spin{width:11px;height:11px;border-radius:50%;border:1.6px solid var(--acc-100);border-top-color:var(--acc);animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.passed{margin:4px 10px 14px;padding:10px 12px;border-radius:9px;border:1px dashed var(--line2);font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;cursor:pointer}
+.passed:hover{background:var(--sunk);color:var(--ink2)}
+.passed b{color:var(--grn)}
+
+.cwrap{padding:18px 20px 30px;max-width:980px;margin:0 auto}
+.xh{display:flex;align-items:flex-start;gap:14px}
+.xh h2{margin:0;font-size:19px;font-weight:650;letter-spacing:-.3px}
+.xh .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+.facts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border:1px solid var(--line);border-radius:var(--r);background:#fff;margin-top:14px;overflow:hidden}
+.facts>div{padding:11px 14px;border-right:1px solid var(--line)}
+.facts>div:last-child{border:0}
+.facts .k{font-size:11px;color:var(--muted);font-weight:500}
+.facts .v{font-weight:600;font-size:14px;margin-top:1px}
+.facts .gap .v{color:var(--red)}
+.rangebar{grid-column:1/-1;border-top:1px solid var(--line);padding:14px 16px 10px!important;border-right:0!important}
+.rb{position:relative;height:8px;border-radius:4px;background:var(--line);margin:18px 0 18px}
+.rb .ok{position:absolute;top:0;bottom:0;background:var(--grn-100);box-shadow:0 0 0 1px #a6f4c5 inset;border-radius:4px}
+.rb .mk{position:absolute;top:-6px;width:2px;height:20px;background:var(--red);border-radius:1px}
+.rb .mk span{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;color:var(--red);white-space:nowrap}
+.rb .lb{position:absolute;top:14px;font-size:10.5px;color:var(--muted);transform:translateX(-50%)}
+
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-top:14px;box-shadow:var(--sh1)}
+.panel .ph{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.panel .ph .t{font-weight:600;font-size:13px}
+.panel .ph .s{font-size:12px;color:var(--muted)}
+.gwrap{position:relative;background:radial-gradient(circle,#e7e8ec 1px,transparent 1px) 0 0/16px 16px;background-color:#fcfcfd;border-radius:0 0 var(--r) var(--r)}
+.gwrap svg{display:block;width:100%}
+.n rect{fill:#fff;stroke:var(--line2);stroke-width:1;transition:.35s}
+.n .t1{font-size:11.5px;font-weight:600;fill:#b4b8c2;transition:.35s}
+.n .t2{font-size:10.5px;fill:#c3c6ce;transition:.35s}
+.n .ty{font-size:8.5px;font-weight:700;letter-spacing:.7px;fill:#cfd2d9;transition:.35s}
+.n .bar{transition:.35s;fill:transparent}
+.n{cursor:pointer}
+.n.lit rect{stroke-width:1.2;filter:drop-shadow(0 2px 4px rgba(16,24,40,.06))}
+.n.lit .t1{fill:var(--ink)}.n.lit .t2{fill:var(--muted)}.n.lit .ty{fill:var(--faint)}
+.n.lit.k-issue rect{stroke:#fda29b}.n.lit.k-issue .bar{fill:var(--red)}
+.n.lit.k-ok rect{stroke:#a6f4c5}.n.lit.k-ok .bar{fill:#12b76a}
+.n.lit.k-batch rect{stroke:#d9d6fe}.n.lit.k-batch .bar{fill:var(--pur)}
+.n.lit.k-obj rect{stroke:#c7d0ff}.n.lit.k-obj .bar{fill:var(--acc)}
+.n.focus rect{stroke:var(--ink);stroke-width:1.6}
+.n.new rect{animation:pulse 1s ease}
+@keyframes pulse{0%{stroke-width:5}100%{stroke-width:1.2}}
+.e{stroke:#e2e4e9;stroke-width:1.4;fill:none;transition:.35s}
+.e.lit{stroke:#8c9cff;stroke-width:1.6;stroke-dasharray:4 4;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-8}}
+.legend{display:flex;gap:12px;margin-left:auto;font-size:11px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:8px;height:8px;border-radius:2px}
+.insp{position:absolute;width:250px;background:#fff;border:1px solid var(--line2);border-radius:10px;box-shadow:var(--sh3);z-index:5;font-size:12.5px;animation:pop .15s ease}
+@keyframes pop{from{opacity:0;transform:translateY(4px) scale(.98)}}
+.insp .ih{padding:10px 12px;border-bottom:1px solid var(--line)}
+.insp .ih b{display:block}
+.insp dl{margin:0;padding:8px 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+.insp dt{color:var(--muted)}.insp dd{margin:0;font-weight:500;text-align:right}
+.insp .if{padding:7px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;background:var(--sunk);border-radius:0 0 10px 10px}
+.cta{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(252,252,253,.55),rgba(252,252,253,.9));border-radius:0 0 var(--r) var(--r)}
+.cta .box{text-align:center}
+.cta .box p{margin:8px 0 0;font-size:12px;color:var(--muted)}
+
+.trace{list-style:none;margin:0;padding:8px 14px 12px}
+.trace li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;padding:8px 0;border-bottom:1px solid #f2f3f5;animation:fade .3s ease}
+.trace li:last-child{border:0}
+@keyframes fade{from{opacity:0;transform:translateY(3px)}}
+.trace .ic{width:22px;height:22px;border-radius:6px;background:var(--acc-50);color:var(--acc);display:grid;place-items:center;font-size:10px;font-weight:700}
+.trace .tl{font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
+.trace .tl em{font-style:normal;color:var(--faint)}
+.trace .tx{font-size:12.8px;color:var(--ink2);margin-top:2px}
+.trace .tm{font-size:11px;color:var(--faint);display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.stag{font-size:10px;font-weight:700;letter-spacing:.4px;padding:1px 6px;border-radius:4px;background:var(--sunk);border:1px solid var(--line);color:var(--muted)}
+.think{display:flex;align-items:center;gap:8px;padding:10px 0;color:var(--muted);font-size:12.5px}
+.shim{background:linear-gradient(90deg,var(--muted) 0%,#c9ccd4 50%,var(--muted) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sh 1.4s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* right column */
+.rsec{padding:16px 18px;border-bottom:1px solid var(--line)}
+.rsec h4{margin:0 0 10px;font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:8px}
+.rc{font-size:14px;font-weight:600;line-height:1.45;letter-spacing:-.1px}
+.confrow{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--muted)}
+.meter{flex:1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#7b8fff,var(--acc));border-radius:3px}
+.evl{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.evl li{display:flex;gap:8px;align-items:flex-start;font-size:12.8px;padding:6px 8px;border-radius:7px;cursor:default;transition:.12s}
+.evl li:hover{background:var(--acc-50)}
+.evl .ck{flex:none;width:16px;height:16px;border-radius:50%;background:var(--grn-50);color:var(--grn);display:grid;place-items:center;font-size:10px;margin-top:2px}
+.evl li .lk{margin-left:auto;font-size:11px;color:var(--faint);white-space:nowrap}
+.bl{display:flex;flex-direction:column;gap:6px}
+.bli{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 11px;border:1px solid var(--line);border-radius:8px}
+.bli b{font-family:var(--mono);font-size:12.5px}
+.bli .w{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.act{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;text-transform:uppercase;letter-spacing:.3px}
+.act.Hold{background:var(--red-50);color:var(--red)}.act.Assess{background:var(--amb-50);color:var(--amb)}.act.None{background:var(--grn-50);color:var(--grn)}
+.seg{display:flex;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{flex:1;height:28px;border-radius:6px;font-size:12.5px;font-weight:600;color:var(--muted);position:relative}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:var(--sh1),0 0 0 1px var(--line2)}
+.seg button .ai{position:absolute;top:-7px;right:4px;font-size:9px;background:var(--acc);color:#fff;border-radius:4px;padding:0 4px;line-height:14px}
+.fl{display:block;font-size:12px;font-weight:600;margin:12px 0 5px;color:var(--ink2)}
+.fl span{font-weight:400;color:var(--faint)}
+.ta{width:100%;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:12.8px;line-height:1.5;resize:vertical;min-height:58px;background:#fff;transition:.12s}
+.ta:focus,.inp:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-50)}
+.ta:disabled{background:var(--sunk);color:var(--ink2)}
+.inp{width:100%;height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;background:#fff}
+.signbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 18px;display:flex;align-items:center;gap:10px}
+.signed{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;background:var(--grn-50);border:1px solid var(--grn-100);font-size:12.5px;color:var(--grn)}
+.skel{padding:18px}
+.skel .l{height:10px;border-radius:5px;background:linear-gradient(90deg,#f0f1f3,#f7f8f9,#f0f1f3);background-size:200% 100%;animation:sh 1.6s linear infinite;margin:10px 0}
+.empty{padding:40px 24px;text-align:center;color:var(--muted);font-size:12.5px}
+.empty .ico{width:40px;height:40px;border-radius:10px;background:var(--sunk);border:1px solid var(--line);display:grid;place-items:center;margin:0 auto 10px;color:var(--faint)}
+.empty b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:3px}
+
+/* done state */
+.final{max-width:640px;margin:40px auto;text-align:center}
+.final .big{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;margin:0 auto 14px}
+.final h2{margin:0;font-size:22px;letter-spacing:-.4px}
+.final p{color:var(--muted);margin:6px 0 20px}
+.final .list{text-align:left;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh1)}
+.final .list div{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;font-size:13px}
+.final .list div:last-child{border:0}
+
+/* tables */
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh1)}
+.card .ch{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.card .ch h3{margin:0;font-size:14px;font-weight:600}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;font-weight:600;color:var(--muted);text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--sunk);position:sticky;top:0;z-index:1}
+td{padding:9px 14px;border-bottom:1px solid #f2f3f5;font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.grp td{background:var(--sunk);font-size:12px;font-weight:600;color:var(--ink2);padding:7px 14px}
+tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:var(--red-50)}
+.ok-dot{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--grn)}
+.ok-dot::before{content:"";width:6px;height:6px;border-radius:50%;background:#12b76a}
+.ex-dot{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--red);font-weight:600}
+.ex-dot::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red)}
+.toolbar{display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.search{position:relative;width:260px}
+.search input{width:100%;height:32px;border:1px solid var(--line2);border-radius:8px;padding:0 10px 0 30px;font-size:12.8px}
+.search svg{position:absolute;left:9px;top:8px;width:15px;height:15px;color:var(--faint)}
+.fchip{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted);background:#fff}
+.fchip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sw{width:32px;height:18px;border-radius:999px;background:#d0d3da;position:relative;transition:.2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.2s;box-shadow:var(--sh1)}
+.sw.on{background:var(--acc)}.sw.on::after{left:16px}
+.h1{font-size:20px;font-weight:650;letter-spacing:-.3px;margin:0}
+.lead{color:var(--muted);margin:4px 0 18px;max-width:760px}
+
+/* impact */
+.imp{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.bcard{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--sh1);position:relative;overflow:hidden}
+.bcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+.bcard.Hold::before{background:var(--red)}.bcard.Assess::before{background:#f79009}.bcard.None::before{background:#12b76a}
+.bcard .id{font-family:var(--mono);font-weight:600;font-size:14px}
+.bcard .stt{font-size:12px;color:var(--muted);margin:2px 0 10px}
+.bcard .links{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.lnk{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--sunk);border:1px solid var(--line);color:var(--ink2)}
+
+/* roi */
+.roi{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
+.fld{padding:10px 16px;border-bottom:1px solid #f2f3f5}
+.fld:last-child{border:0}
+.fld .lr{display:flex;justify-content:space-between;align-items:center;font-size:12.8px}
+.fld .lr input{width:84px;height:28px;border:1px solid var(--line2);border-radius:6px;text-align:right;padding:0 8px;font-variant-numeric:tabular-nums}
+.fld input[type=range]{width:100%;accent-color:var(--acc);margin:6px 0 0}
+.hero{background:linear-gradient(135deg,#0c0e14,#1b2140);color:#fff;border-radius:var(--r);padding:22px 24px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(91,116,255,.45),transparent 70%)}
+.hero .k{font-size:12px;color:#a9b0c7}
+.hero .v{font-size:38px;font-weight:700;letter-spacing:-1px;margin-top:2px}
+.hero .s{font-size:12.5px;color:#c8cde0}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.kp .card{padding:14px 16px}
+.kp .v{font-size:22px;font-weight:650;letter-spacing:-.4px}
+.kp .k{font-size:12px;color:var(--muted)}
+.cmp{padding:14px 16px}
+.cr{display:grid;grid-template-columns:140px 1fr 110px;gap:14px;align-items:center;padding:8px 0;font-size:12.8px}
+.cr .tr{display:flex;flex-direction:column;gap:4px}
+.cr .tr i{display:block;height:9px;border-radius:3px;transition:width .35s}
+.cr .tr i.a{background:#d5d8df}.cr .tr i.b{background:var(--acc)}
+
+/* process */
+.flow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fs{list-style:none;padding:8px 16px 14px;margin:0}
+.fs li{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid #f2f3f5;font-size:13px}
+.fs li:last-child{border:0}
+.fs .nb{width:22px;height:22px;border-radius:50%;background:var(--sunk);border:1px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--muted)}
+.fs.tb .nb{background:var(--acc-50);border-color:var(--acc-100);color:var(--acc)}
+.fs .tm{font-size:12px;font-weight:600;white-space:nowrap}
+.fs.as .tm{color:var(--red)}.fs.tb .tm{color:var(--grn)}
+.fs li.pain .tx::after{content:"pain point";margin-left:8px;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--red);background:var(--red-50);padding:1px 5px;border-radius:4px}
+.onto{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:16px}
+.ob{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--sunk)}
+.ob b{font-size:12.8px}.ob div{font-size:11.5px;color:var(--muted);margin-top:2px}
+.ob .sy{display:inline-block;margin-top:6px}
+
+/* audit */
+.who{display:inline-flex;align-items:center;gap:7px}
+.who i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:700}
+.who i.ag{background:var(--acc-50);color:var(--acc)}.who i.hu{background:var(--pur-50);color:var(--pur)}.who i.sy{background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
+.hash{font-family:var(--mono);font-size:11px;color:var(--faint)}
+
+/* modal, toast, tour */
+.mbg{position:fixed;inset:0;background:rgba(12,14,20,.42);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:50}
+.mbg.on{display:flex}
+.modal{background:#fff;border-radius:14px;width:500px;max-width:92vw;box-shadow:var(--sh3);animation:pop .18s ease;overflow:hidden}
+.modal .mh{padding:18px 20px 12px}
+.modal .mh h3{margin:0;font-size:16px;font-weight:650}
+.modal .mh p{margin:4px 0 0;color:var(--muted);font-size:12.8px}
+.modal .mb{padding:0 20px 8px}
+.modal .mf{display:flex;gap:8px;justify-content:flex-end;padding:14px 20px;background:var(--sunk);border-top:1px solid var(--line)}
+.sigbox{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--sunk)}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:var(--ink2);margin:14px 0 6px;cursor:pointer}
+.chk input{margin-top:2px;accent-color:var(--acc)}
+.mlist{border:1px solid var(--line);border-radius:9px;margin-bottom:6px}
+.mlist div{display:flex;gap:8px;align-items:center;padding:8px 11px;border-bottom:1px solid var(--line);font-size:12.5px}
+.mlist div:last-child{border:0}
+.warn{font-size:12px;background:var(--amb-50);color:var(--amb);border:1px solid var(--amb-100);padding:8px 10px;border-radius:8px;margin-top:10px}
+.toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:60;align-items:center}
+.toast{background:#0c0e14;color:#fff;padding:9px 14px;border-radius:10px;font-size:12.8px;box-shadow:var(--sh3);display:flex;gap:8px;align-items:center;animation:pop .2s ease}
+.toast .g{color:#6ce9a6}
+.tour{position:absolute;inset:0;background:rgba(247,247,248,.7);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:20}
+.tcard{width:520px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh3);padding:24px;animation:pop .25s ease}
+.tcard .ey{font-size:11.5px;font-weight:600;color:var(--acc);text-transform:uppercase;letter-spacing:.6px}
+.tcard h2{margin:6px 0 6px;font-size:21px;letter-spacing:-.4px}
+.tcard p{margin:0 0 16px;color:var(--muted)}
+.tsteps{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.tsteps div{display:flex;gap:10px;align-items:flex-start;font-size:13px}
+.tsteps b{flex:none;width:22px;height:22px;border-radius:7px;background:var(--acc-50);color:var(--acc);display:grid;place-items:center;font-size:11.5px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:13px;align-items:center}
+.foot{position:fixed;right:14px;bottom:10px;font-size:11px;color:var(--faint);z-index:1}
+
+.about .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}
+.about .bx{border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:12.8px}
+.about .bx b{display:block;margin-bottom:4px;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.about .bx.g{background:var(--grn-50);border-color:var(--grn-100)}.about .bx.g b{color:var(--grn)}
+.about .bx.a{background:var(--amb-50);border-color:var(--amb-100)}.about .bx.a b{color:var(--amb)}
+.about ul{margin:0;padding-left:16px}.about li{margin:2px 0}
+.about .stack{font-size:12.8px;color:var(--ink2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--sunk)}
+.about a{color:var(--acc);font-weight:600;text-decoration:none}
+.mob{display:none}
+@media (max-width:980px){
+  .app,.foot,.toasts{display:none!important}
+  body{overflow:auto}
+  .mob{display:block;max-width:460px;margin:0 auto;padding:40px 22px}
+  .mob .lg{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#5b74ff,#3352ff);display:grid;place-items:center;margin-bottom:18px}
+  .mob h1{font-size:24px;letter-spacing:-.5px;margin:0 0 8px;line-height:1.25}
+  .mob p{color:var(--muted);font-size:15px;margin:0 0 14px}
+  .mob .note{background:var(--amb-50);border:1px solid var(--amb-100);color:var(--amb);border-radius:10px;padding:10px 12px;font-size:13.5px;margin:18px 0}
+  .mob a.btn{display:flex;justify-content:center;height:44px;margin-top:10px;text-decoration:none;color:var(--ink);font-size:14px}
+  .mob a.btn.pri{color:#fff}
+}
+@media (max-width:1300px){.ws{grid-template-columns:270px minmax(0,1fr) 360px}.sources .src:nth-child(n+4){display:none}.stepper .st span{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail" id="rail">
+    <div class="logo"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:18px;height:18px"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/><path d="M8.5 11h5M11 8.5v5"/></svg></div>
+    <button data-v="review" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span class="badge" id="railBadge">4</span><span class="tip">Review exceptions <kbd>1</kbd></span></button>
+    <button data-v="record"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="tip">Batch record <kbd>2</kbd></span></button>
+    <button data-v="impact"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 8l3.3 7.6M16.5 8l-3.3 7.6"/></svg><span class="tip">Impact across batches <kbd>3</kbd></span></button>
+    <button data-v="roi"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span class="tip">Business case <kbd>4</kbd></span></button>
+    <button data-v="process"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/></svg><span class="tip">Process and data model <kbd>5</kbd></span></button>
+    <button data-v="audit"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="tip">Audit trail <kbd>6</kbd></span></button>
+    <div class="sp"></div>
+    <button id="helpBtn"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg><span class="tip">Shortcuts <kbd>?</kbd></span></button>
+  </aside>
+
+  <div class="main">
+    <div class="top">
+      <div class="crumbs">Plant 2 <i>/</i> OSD Block B <i>/</i> Batch release <i>/</i> <b class="mono" style="font-size:12.5px">MF-24117</b></div>
+      <div class="sources" title="Connected source systems">
+        <span class="src">eBMR</span><span class="src">LIMS</span><span class="src">CMMS</span><span class="src">ERP</span><span class="src">LMS</span><span class="src">DMS</span>
+        <span class="faint" style="font-size:11.5px;margin-left:4px">synced 2 min ago</span>
+      </div>
+      <button class="ibtn" id="aboutBtn" title="What's real and what's simulated"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About this prototype</button>
+      <button class="ibtn" id="resetBtn" title="Restart the demo"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset demo</button>
+      <div class="avatar" title="Priya Nair, QA Manager">PN</div>
+    </div>
+
+    <div class="bhead">
+      <div class="bt"><h1>Metformin HCl 500 mg tablets <span id="statusChip" class="chip c-amb">Pending QA review</span></h1>
+        <div class="muted" style="font-size:12.5px;margin-top:2px">Batch <span class="mono">MF-24117</span> · 500,000 tablets · manufactured 26 to 27 Nov 2026 · record closed by K. Iyer</div></div>
+      <div class="stepper" id="stepper"></div>
+      <button class="btn pri" id="cta"></button>
+    </div>
+
+    <div class="content">
+      <!-- REVIEW -->
+      <section class="view on" id="v-review">
+        <div class="ws">
+          <div class="col q">
+            <div class="colh"><div class="t">Exceptions <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:500">sorted by risk</span></div>
+              <div class="sum"><div><b class="num">42</b><span>entries checked</span></div><div><b class="num" style="color:var(--red)">4</b><span>need review</span></div><div><b class="num" style="color:var(--grn)">38</b><span>passed</span></div></div>
+            </div>
+            <div class="qlist" id="qlist"></div>
+            <div class="passed" id="passedLink"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px;color:var(--grn)"><path d="M20 6L9 17l-5-5"/></svg><span><b>38 entries passed</b> automatic checks against the master batch record. View all</span></div>
+          </div>
+          <div class="col c" id="center"></div>
+          <div class="col r" id="right"></div>
+        </div>
+        <div class="tour" id="tour">
+          <div class="tcard">
+            <div class="ey">2-minute demo</div>
+            <h2>You're the QA reviewer for batch MF-24117</h2>
+            <p>Instead of reading all 42 entries, BatchLens shows only the 4 that broke a rule. It then traces each one through equipment, calibration, lots, training and SOPs to explain it and find other batches affected.</p>
+            <div class="tsteps">
+              <div><b>1</b><span><strong>Investigate.</strong> The agent queries 6 plant systems and shows its working on a graph.</span></div>
+              <div><b>2</b><span><strong>Decide.</strong> Check the evidence, adjust severity and actions, and e-sign each deviation.</span></div>
+              <div><b>3</b><span><strong>Release or hold.</strong> Sign the batch decision. Everything lands in the audit trail.</span></div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button class="btn pri" id="tourGo">Investigate all 4 exceptions</button>
+              <button class="btn" id="tourSkip">Explore on my own</button>
+              <span class="faint" style="margin-left:auto;font-size:12px">Press <kbd>?</kbd> for shortcuts</span>
+            </div>
+            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)">Front-end prototype: data and agent reasoning are simulated. <a href="#" id="tourAbout" style="color:var(--acc);font-weight:600;text-decoration:none">What's real and how it would be built →</a></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RECORD -->
+      <section class="view" id="v-record"><div class="pad">
+        <h2 class="h1">Electronic batch record</h2>
+        <p class="lead">Every entry was checked against the master batch record before review. Exceptions are highlighted; click one to open it.</p>
+        <div class="card">
+          <div class="toolbar">
+            <div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="recSearch" placeholder="Search parameter, value or operator"></div>
+            <div id="stepChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+            <label style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);cursor:pointer">Exceptions only <button class="sw" id="recEx"></button></label>
+          </div>
+          <table id="recTable"></table>
+        </div>
+      </div></section>
+
+      <!-- IMPACT -->
+      <section class="view" id="v-impact"><div class="pad" id="impact"></div></section>
+
+      <!-- ROI -->
+      <section class="view" id="v-roi"><div class="pad">
+        <h2 class="h1">Business case</h2>
+        <p class="lead">Edit the baseline live with the customer during discovery. Defaults are illustrative for a mid-size oral solid dosage site.</p>
+        <div class="roi">
+          <div class="card"><div class="ch"><h3>Baseline</h3><button class="btn sm" id="roiReset" style="margin-left:auto">Reset</button></div><div id="roiIn"></div></div>
+          <div>
+            <div class="hero"><div class="k">Value per year</div><div class="v num" id="rHero"></div><div class="s" id="rHeroS"></div></div>
+            <div class="kp">
+              <div class="card"><div class="v num" id="rH"></div><div class="k">QA hours freed / month</div></div>
+              <div class="card"><div class="v num" id="rF"></div><div class="k">Reviewer FTEs redeployed</div></div>
+              <div class="card"><div class="v num" id="rW"></div><div class="k">Inventory released earlier (one-time)</div></div>
+            </div>
+            <div class="card" style="margin-top:12px"><div class="ch"><h3>Today vs with BatchLens</h3><div class="legend"><span><i style="background:#d5d8df"></i>Today</span><span><i style="background:var(--acc)"></i>BatchLens</span></div></div><div class="cmp" id="rCmp"></div></div>
+          </div>
+        </div>
+      </div></section>
+
+      <!-- PROCESS -->
+      <section class="view" id="v-process"><div class="pad">
+        <h2 class="h1">Process and data model</h2>
+        <p class="lead">What changes for the QA team, and the plant data model the agent reasons over.</p>
+        <div class="flow">
+          <div class="card"><div class="ch"><h3>As-is</h3><span class="muted" style="font-size:12px">about 6 days to release</span></div><ol class="fs as">
+            <li><span class="nb">1</span><span class="tx">Production closes batch record</span><span class="tm">Day 0</span></li>
+            <li><span class="nb">2</span><span class="tx">Batch waits in QA queue</span><span class="tm">1 to 2 days</span></li>
+            <li class="pain"><span class="nb">3</span><span class="tx">Reviewer reads every entry line by line</span><span class="tm">3 to 4 h</span></li>
+            <li class="pain"><span class="nb">4</span><span class="tx">Investigator checks calibration, LIMS, training, logbooks one by one</span><span class="tm">1 to 2 days</span></li>
+            <li class="pain"><span class="nb">5</span><span class="tx">Impact on other batches assessed later, if at all</span><span class="tm">often missed</span></li>
+            <li><span class="nb">6</span><span class="tx">CAPA written from scratch, batch released</span><span class="tm">Day 6</span></li></ol></div>
+          <div class="card"><div class="ch"><h3>To-be with BatchLens</h3><span class="muted" style="font-size:12px">2 to 3 days to release</span></div><ol class="fs tb">
+            <li><span class="nb">1</span><span class="tx">Production closes batch record</span><span class="tm">Day 0</span></li>
+            <li><span class="nb">2</span><span class="tx">Deterministic checks against master record; only exceptions surface</span><span class="tm">seconds</span></li>
+            <li><span class="nb">3</span><span class="tx">Agent investigates each exception across 6 systems</span><span class="tm">seconds</span></li>
+            <li><span class="nb">4</span><span class="tx">Other batches sharing the root cause listed with actions</span><span class="tm">seconds</span></li>
+            <li><span class="nb">5</span><span class="tx">Reviewer checks evidence, edits drafts, e-signs</span><span class="tm">45 min</span></li>
+            <li><span class="nb">6</span><span class="tx">Batch released or held, audit trail complete</span><span class="tm">Day 2 to 3</span></li></ol></div>
+        </div>
+        <div class="card" style="margin-top:16px"><div class="ch"><h3>Plant data model</h3><span class="muted" style="font-size:12px">each exception is explained by a path through these objects</span></div>
+          <div class="onto">
+            <div class="ob"><b>Batch → Step → Entry</b><div>value, limit, signed by, verified by</div><span class="stag sy">eBMR</span></div>
+            <div class="ob"><b>Equipment → Instrument</b><div>calibration due, tolerance, work orders</div><span class="stag sy">CMMS</span></div>
+            <div class="ob"><b>Material lot</b><div>CoA status, retest date, samples</div><span class="stag sy">ERP · LIMS</span></div>
+            <div class="ob"><b>Operator → Training</b><div>SOP, revision, valid until</div><span class="stag sy">LMS</span></div>
+            <div class="ob"><b>SOP → Revision</b><div>effective date, change summary</div><span class="stag sy">DMS</span></div>
+          </div></div>
+      </div></section>
+
+      <!-- AUDIT -->
+      <section class="view" id="v-audit"><div class="pad">
+        <h2 class="h1">Audit trail</h2>
+        <p class="lead">Append-only and hash-chained: each event's hash includes the previous one, so any edit to history breaks the chain.</p>
+        <div class="card">
+          <div class="toolbar" id="auditChips"></div>
+          <table><thead><tr><th style="width:150px">Time</th><th style="width:200px">Actor</th><th style="width:220px">Action</th><th>Detail</th><th style="width:90px">Hash</th></tr></thead><tbody id="auditBody"></tbody></table>
+        </div>
+      </div></section>
+    </div>
+  </div>
+</div>
+
+<div class="mbg" id="mbg"><div class="modal" id="modal"></div></div>
+<div class="toasts" id="toasts"></div>
+<div class="foot">Prototype by Viraj Sangale · synthetic data · <a href="#" id="footAbout" style="color:inherit">about this prototype</a> · <a href="https://github.com/virajsangale10/batchlens" target="_blank" rel="noopener" style="color:inherit">GitHub</a></div>
+
+<div class="mob">
+  <div class="lg"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:22px;height:22px"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div>
+  <h1>BatchLens: review-by-exception batch release</h1>
+  <p>A QA workspace for pharma plants. It shows reviewers only the entries that broke a rule, traces each one through equipment, calibration, material lots, training and SOPs, and finds every other batch it affects.</p>
+  <div class="note">This is a desktop workspace with three panes. Please open it on a laptop for the full 2-minute demo.</div>
+  <a class="btn pri" href="PRD.html">Read the product doc (PRD)</a>
+  <a class="btn" href="https://github.com/virajsangale10/batchlens">View the code on GitHub</a>
+  <p style="font-size:12.5px;margin-top:22px">Prototype by Viraj Sangale. All data is synthetic.</p>
+</div>
+
+<script>
+/* ================= DATA ================= */
+const OPS={OP102:"A. Kulkarni",OP109:"R. Shah",OP114:"S. Patil",OP118:"M. Deshmukh",OP121:"K. Iyer"};
+const STEPS=[["1","Dispensing","Booth D-2"],["2","Wet granulation","RMG-01"],["3","Drying","FBD-02"],["4","Sizing and blending","BLD-03"],["5","Compression","CMP-02"],["6","Film coating","CTG-01"],["7","Yield and reconciliation",""]];
+const E=[
+["1.1","Line clearance","Done","Done","OP102","OP109"],["1.2","Balance BAL-07 daily check","Pass","Pass","OP102","OP109"],
+["1.3","Metformin HCl API lot","L-7781","Approved, within retest date","OP102","OP109","EX1"],["1.4","API dispensed weight","250.04 kg","250.00 ± 0.25 kg","OP102","OP109"],
+["1.5","MCC PH-101 dispensed weight","31.20 kg","31.20 ± 0.05 kg","OP102","","EX2"],["1.6","Povidone K30 dispensed weight","8.51 kg","8.50 ± 0.03 kg","OP102","OP109"],
+["1.7","Magnesium stearate dispensed weight","2.50 kg","2.50 ± 0.01 kg","OP102","OP109"],
+["2.1","Dry mix time","5 min","5 ± 0.5 min","OP114","OP121"],["2.2","Binder addition time","4 min","3 to 5 min","OP114","OP121"],["2.3","Impeller speed","150 rpm","140 to 160 rpm","OP114","OP121"],
+["2.4","Chopper speed","1500 rpm","1400 to 1600 rpm","OP114","OP121"],["2.5","Kneading time","2 min","2 ± 0.5 min","OP114","OP121"],["2.6","End-point ammeter reading","18 A","16 to 20 A","OP114","OP121"],["2.7","Wet granule appearance","Complies","Uniform, no lumps","OP114","OP121"],
+["3.1","Inlet air temperature (t = 0)","60 °C","55 to 65 °C","OP114","OP121"],["3.2","Inlet air temperature (t = 20 min)","68 °C","55 to 65 °C","OP114","OP121","EX3"],
+["3.3","Outlet air temperature","42 °C","38 to 45 °C","OP114","OP121"],["3.4","Drying time","45 min","40 to 60 min","OP114","OP121"],["3.5","Loss on drying (LOD)","1.8 %","≤ 2.0 %","OP114","OP121"],
+["4.1","Sifting screen","#20","#20","OP121","OP114"],["4.2","Pre-lubrication blend time","10 min","10 ± 1 min","OP121","OP114"],["4.3","Lubrication blend time","3 min","3 ± 0.5 min","OP121","OP114"],
+["4.4","Blend uniformity (RSD)","2.1 %","≤ 5.0 %","OP121","OP114"],["4.5","Bulk density","0.52 g/mL","0.45 to 0.60 g/mL","OP121","OP114"],
+["5.1","Machine set-up verified","Done","Done","OP118","OP121"],["5.2","Average tablet weight","600.4 mg","600 ± 18 mg","OP118","OP121"],["5.3","Thickness","5.6 mm","5.4 to 5.8 mm","OP118","OP121"],
+["5.4","Hardness","14 kP","10 to 18 kP","OP118","OP121","EX4"],["5.5","Friability","0.3 %","≤ 1.0 %","OP118","OP121"],["5.6","Disintegration time","6 min","≤ 15 min","OP118","OP121"],
+["5.7","In-process check frequency","Every 30 min","Every 30 min","OP118","OP121"],["5.8","Tablets compressed","498,200","Record","OP118","OP121"],
+["6.1","Pan speed","6 rpm","4 to 8 rpm","OP121","OP114"],["6.2","Inlet air temperature","58 °C","50 to 65 °C","OP121","OP114"],["6.3","Spray rate","120 g/min","100 to 140 g/min","OP121","OP114"],
+["6.4","Coating suspension solids","12 %","11 to 13 %","OP121","OP114"],["6.5","Weight gain","3.1 %","2.5 to 3.5 %","OP121","OP114"],["6.6","Appearance","Complies","White, smooth, no defects","OP121","OP114"],
+["7.1","Theoretical yield","500,000 tablets","Record","OP121","OP114"],["7.2","Actual yield","492,800 (98.6 %)","≥ 97.0 %","OP121","OP114"],["7.3","Rejects reconciled","Yes","Yes","OP121","OP114"],["7.4","Post-batch line clearance","Done","Done","OP121","OP114"]];
+
+const BATCHES={"MF-24112":"Released 24 Nov","MF-24115":"In QA review","MF-24117":"This batch","MF-24120":"Granulation in progress"};
+// node: [x,y,title,sub,kind,type,source,{details}]
+const EX={
+EX3:{entry:"3.2",step:"Drying · FBD-02",title:"Inlet air temperature out of range",sev:"major",conf:.78,
+ fact:["68 °C","55 to 65 °C","+3 °C above limit"],range:[55,65,68,45,75,"°C"],
+ nodes:{
+  e:[10,127,"Entry 3.2","Inlet air 68 °C","issue","ENTRY","eBMR",{Recorded:"68 °C at 09:52",Limit:"55 to 65 °C",Operator:"S. Patil"}],
+  eq:[165,127,"FBD-02","Fluid bed dryer","obj","EQUIPMENT","CMMS",{Location:"Granulation suite 2",Status:"In use","Last PM":"02 Nov 2026"}],
+  tt4:[320,35,"TT-204","Inlet air probe","obj","INSTRUMENT","CMMS",{Range:"0 to 150 °C",Tolerance:"± 1.0 °C",Criticality:"GMP critical"}],
+  cal:[470,35,"Calibration","Overdue by 6 days","issue","CALIBRATION","CMMS",{"Last done":"20 May 2026",Due:"20 Nov 2026","Work order":"WO-55812, open"}],
+  tt5:[320,220,"TT-205","Outlet 42 °C, in cal","ok","INSTRUMENT","CMMS",{Calibration:"Valid to 14 Feb 2027",Reading:"42 °C at 09:52",Limit:"38 to 45 °C"}],
+  lod:[165,220,"Entry 3.5","LOD 1.8 % (≤ 2.0)","ok","ENTRY","eBMR",{Recorded:"1.8 %",Limit:"≤ 2.0 %",Method:"IR moisture balance"}],
+  b1:[620,10,"MF-24112","Released 24 Nov","batch","BATCH","eBMR",{"Ran on FBD-02":"21 Nov",Status:"Released, in distribution"}],
+  b2:[620,110,"MF-24115","In QA review","batch","BATCH","eBMR",{"Ran on FBD-02":"23 Nov",Status:"In QA review"}],
+  b3:[620,210,"MF-24117","This batch","batch","BATCH","eBMR",{"Ran on FBD-02":"26 Nov",Status:"Pending review"}]},
+ edges:[["e","eq"],["eq","tt4"],["tt4","cal"],["eq","tt5"],["e","lod"],["cal","b1"],["cal","b2"],["cal","b3"]],
+ trace:[
+  ["get_entry","MF-24117, 3.2","eBMR","Inlet air 68 °C against 55 to 65 °C. 3 °C above upper limit.",["e"]],
+  ["get_equipment","entry 3.2","CMMS","Recorded on FBD-02, fluid bed dryer in Granulation suite 2.",["eq"]],
+  ["get_instruments","FBD-02","CMMS","Inlet reading comes from TT-204. Calibration was due 20 Nov, batch ran 26 Nov: overdue by 6 days.",["tt4","cal"]],
+  ["get_reading","FBD-02, TT-205","CMMS","Outlet probe TT-205 is in calibration and read 42 °C, normal. A true 68 °C inlet would usually push outlet above 45 °C.",["tt5"]],
+  ["get_entry","MF-24117, 3.5","eBMR","LOD 1.8 % against ≤ 2.0 %. No sign of over-drying.",["lod"]],
+  ["find_batches","equipment=FBD-02, since=20 Nov","eBMR","3 batches ran on FBD-02 while TT-204 was out of calibration, one already released.",["b1","b2","b3"]]],
+ rc:"Probe TT-204 likely drifted after its calibration lapsed. The real inlet temperature was probably within range.",
+ ev:[["TT-204 calibration overdue by 6 days when used","cal"],["Calibrated outlet probe read normal","tt5"],["LOD within limit, granules not over-dried","lod"]],
+ blast:[["MF-24112","Assess","Released. Review drying data and inform QA Head"],["MF-24115","Hold","Hold until TT-204 as-found result is known"],["MF-24117","Hold","Release only if as-found calibration confirms drift"]],
+ capa:["As-found calibration of TT-204 today; replace if out of tolerance.","Re-assess MF-24112, MF-24115 and MF-24117 against the as-found result.","Block equipment in the eBMR when a linked GMP-critical instrument is past calibration due date."]},
+EX1:{entry:"1.3",step:"Dispensing · Booth D-2",title:"API lot used after its retest date",sev:"major",conf:.92,
+ fact:["Used 26 Nov","Retest by 25 Nov","1 day past retest"],
+ nodes:{
+  e:[10,127,"Entry 1.3","API lot L-7781","issue","ENTRY","eBMR",{Dispensed:"26 Nov, 08:20",Quantity:"250.04 kg",Operator:"A. Kulkarni"}],
+  lot:[190,127,"L-7781","Metformin HCl API","obj","MATERIAL LOT","ERP",{Supplier:"Lot SP-0931",Received:"600 kg, 14 May 2026","ERP status":"Approved"}],
+  coa:[390,35,"Certificate of analysis","Retest due 25 Nov","issue","CoA","LIMS",{Result:"Complies (May 2026)","Retest date":"25 Nov 2026",Status:"Retest overdue"}],
+  rt:[390,220,"Retest sample","Result pending","obj","SAMPLE","LIMS",{"Sample ID":"S-26-11873",Pulled:"24 Nov 2026",Status:"Testing in progress"}],
+  b1:[600,70,"MF-24117","This batch","batch","BATCH","eBMR",{"Lot qty used":"250.04 kg",Status:"Pending review"}],
+  b2:[600,180,"MF-24120","Granulation now","batch","BATCH","eBMR",{"Lot qty used":"250.02 kg",Status:"In process, step 2"}]},
+ edges:[["e","lot"],["lot","coa"],["lot","rt"],["lot","b1"],["lot","b2"]],
+ trace:[
+  ["get_entry","MF-24117, 1.3","eBMR","Dispensing used API lot L-7781 on 26 Nov 2026.",["e"]],
+  ["get_material_lot","L-7781","ERP","Metformin HCl API, 600 kg received in May. ERP status still shows Approved.",["lot"]],
+  ["get_coa","L-7781","LIMS","Retest date was 25 Nov 2026. The lot was used one day after it.",["coa"]],
+  ["get_samples","L-7781","LIMS","Retest sample pulled 24 Nov; result still pending.",["rt"]],
+  ["find_batches","lot=L-7781","eBMR","Lot is in 2 batches: this one and MF-24120, which is in granulation right now.",["b1","b2"]]],
+ rc:"Dispensing allowed a lot past its retest date because ERP status did not change on that date. The retest was started on time, but the result was not back.",
+ ev:[["Retest date 25 Nov, used 26 Nov","coa"],["Retest sample exists, result pending","rt"],["ERP still showed Approved on the day","lot"]],
+ blast:[["MF-24120","Hold","In process now. Stop at next step until retest passes"],["MF-24117","Hold","Release only after retest result is within spec"]],
+ capa:["Expedite retest of L-7781; quarantine the remaining 98 kg.","If retest passes, document impact assessment for MF-24117 and MF-24120.","Hard stop in dispensing for lots past retest date; ERP status changes automatically on that date."]},
+EX2:{entry:"1.5",step:"Dispensing · Booth D-2",title:"Weighing not verified by a second person",sev:"minor",conf:.88,
+ fact:["Verifier: none","Second-person check","Signature missing"],
+ nodes:{
+  e:[10,127,"Entry 1.5","MCC 31.20 kg","issue","ENTRY","eBMR",{Recorded:"31.20 kg at 08:42","Recorded by":"A. Kulkarni","Verified by":"None"}],
+  op:[190,35,"OP-102","A. Kulkarni","obj","OPERATOR","LMS",{Role:"Dispensing operator","SOP-DSP-003":"Trained, rev 4"}],
+  sop:[190,220,"SOP-DSP-003","Dual verification","obj","SOP","DMS",{Revision:"4, effective Mar 2026",Rule:"Every weighing verified by a second person"}],
+  prn:[400,35,"BAL-07 printout","31.20 kg at 08:42","ok","RAW DATA","eBMR",{Balance:"BAL-07",Printed:"08:42:17","Attached to record":"Yes"}],
+  oth:[400,220,"Other weighings","6 of 6 verified","ok","PATTERN","eBMR",{"By OP-102 in batch":"7 weighings",Verified:"6 of 7 (this one missing)"}],
+  b:[600,127,"Impact","Isolated, no other batch","ok","RESULT","",{"Other batches":"None","Product impact":"None"}]},
+ edges:[["e","op"],["e","sop"],["op","prn"],["op","oth"],["prn","b"],["oth","b"]],
+ trace:[
+  ["get_entry","MF-24117, 1.5","eBMR","Weight 31.20 kg is within limit, but the verified-by field is empty.",["e"]],
+  ["get_sop_rule","dispensing","DMS","SOP-DSP-003 rev 4 requires a second person to verify every weighing.",["sop"]],
+  ["get_operator","OP-102","LMS","Recorded by A. Kulkarni, trained on the current revision.",["op"]],
+  ["get_balance_log","BAL-07, 08:30 to 09:00","eBMR","Balance printout shows 31.20 kg at 08:42. Original data confirms the weight.",["prn"]],
+  ["find_entries","operator=OP-102","eBMR","All 6 other weighings by OP-102 in this batch were verified. No other batch affected.",["oth","b"]]],
+ rc:"Isolated documentation miss. The weight itself is confirmed by the original balance printout.",
+ ev:[["Balance printout matches the recorded weight","prn"],["Every other weighing in this batch was verified","oth"],["Operator is trained on the current SOP","op"]],
+ blast:[],
+ capa:["Supervisor verifies retrospectively against the BAL-07 printout, with a late-entry note.","Not required: isolated occurrence.","eBMR blocks step completion until the verifier signs."]},
+EX4:{entry:"5.4",step:"Compression · CMP-02",title:"Signer not trained on current SOP revision",sev:"minor",conf:.85,
+ fact:["Trained: rev 5","Current: rev 6","Effective 15 Nov"],
+ nodes:{
+  e:[10,127,"Entry 5.4","Hardness 14 kP","issue","ENTRY","eBMR",{Recorded:"14 kP",Limit:"10 to 18 kP","Signed by":"M. Deshmukh"}],
+  op:[180,127,"OP-118","M. Deshmukh","obj","OPERATOR","LMS",{Role:"Compression operator",Since:"2023"}],
+  tr:[360,35,"Training record","Rev 5 only","issue","TRAINING","LMS",{"Rev 5":"Completed Jan 2026","Rev 6":"Assigned 10 Nov, not done"}],
+  sop:[560,35,"SOP-CMP-014","Rev 6 since 15 Nov","obj","SOP","DMS",{Title:"In-process checks, compression",Effective:"15 Nov 2026"}],
+  chg:[560,220,"Rev 5 → 6 change","Format only","ok","SOP DIFF","DMS",{Change:"Added photo of tester screen","Method changed":"No"}],
+  b:[360,220,"MF-24115","3 entries by OP-118","batch","BATCH","eBMR",{Entries:"5.2, 5.4, 5.5",Status:"In QA review"}]},
+ edges:[["e","op"],["op","tr"],["tr","sop"],["sop","chg"],["op","b"]],
+ trace:[
+  ["get_entry","MF-24117, 5.4","eBMR","Hardness 14 kP is within limit. The question is who signed it.",["e"]],
+  ["get_operator","OP-118","LMS","Signed by M. Deshmukh, compression operator.",["op"]],
+  ["get_training","OP-118, SOP-CMP-014","LMS","Trained on rev 5 only. Rev 6 training was assigned 10 Nov and not completed.",["tr","sop"]],
+  ["diff_sop","SOP-CMP-014 rev 5 → 6","DMS","Rev 6 only adds a photo of the tester screen. The test method did not change.",["chg"]],
+  ["find_batches","signed_by=OP-118, since=15 Nov","eBMR","OP-118 also signed 3 entries in MF-24115 under the same gap.",["b"]]],
+ rc:"Training on the new revision was not finished before it took effect. The method did not change, so results are unaffected.",
+ ev:[["Rev 6 changed format only, not method","chg"],["Hardness result within limit","e"],["Same gap exists in MF-24115","b"]],
+ blast:[["MF-24115","Assess","Attach this deviation; no product impact expected"]],
+ capa:["OP-118 completes SOP-CMP-014 rev 6 training today.","Not required: no product impact.","eBMR checks signer training against the current SOP revision before accepting a signature."]}
+};
+const ORDER=["EX3","EX1","EX4","EX2"];
+const SEVW={minor:1,major:2,critical:3};
+const ME={name:"Priya Nair",role:"QA Manager"};
+
+/* ================= STATE ================= */
+let S;
+function fresh(){S={view:"review",sel:"EX3",prog:{},run:{},done:{},disp:{},draft:{},decision:null,audit:[],rec:{q:"",step:"all",ex:false},af:"all"};
+  ORDER.forEach(k=>{S.prog[k]=0;const x=EX[k];S.draft[k]={sev:x.sev,c:[...x.capa]}});}
+fresh();
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tnow=()=>{const d=new Date();return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short"})+" "+d.toLocaleTimeString("en-GB")};
+function hash(s){let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(16).padStart(8,"0")}
+function log(kind,actor,action,detail){const prev=S.audit[0]?S.audit[0].h:"genesis";const t=tnow();
+  S.audit.unshift({t,kind,actor,action,detail,h:hash(prev+t+actor+action+detail)});if(S.view==="audit")renderAudit()}
+function toast(msg){const el=document.createElement("div");el.className="toast";el.innerHTML=`<span class="g">✓</span>${msg}`;$("toasts").appendChild(el);setTimeout(()=>el.remove(),2600)}
+const allDone=()=>ORDER.every(k=>S.done[k]);
+const allDisp=()=>ORDER.every(k=>S.disp[k]);
+const anyRun=()=>ORDER.some(k=>S.run[k]);
+
+/* ================= NAV ================= */
+function go(v){S.view=v;document.querySelectorAll("#rail [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
+  ({record:renderRecord,impact:renderImpact,audit:renderAudit,roi:renderROI})[v]?.();}
+document.querySelectorAll("#rail [data-v]").forEach(b=>b.onclick=()=>go(b.dataset.v));
+
+/* ================= HEADER ================= */
+function renderHeader(){
+  const st=[["Triage",true],["Investigate",allDone()],["Disposition",allDisp()],["Release decision",!!S.decision]];
+  let cur=st.findIndex(s=>!s[1]);
+  $("stepper").innerHTML=st.map((s,i)=>`${i?'<span class="st-line"></span>':""}<div class="st ${s[1]?"ok":i===cur?"cur":""}"><span class="d">${s[1]?"✓":i+1}</span><span>${s[0]}</span></div>`).join("");
+  const c=$("cta");c.disabled=false;
+  if(S.decision){c.innerHTML="View audit trail";c.onclick=()=>go("audit")}
+  else if(anyRun()){c.innerHTML=`<span class="spin" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span>Investigating`;c.disabled=true}
+  else if(!ORDER.some(k=>S.done[k])){c.innerHTML=`Investigate all 4 <kbd>⇧I</kbd>`;c.onclick=investigateAll}
+  else if(!allDone()){c.innerHTML=`Investigate remaining <kbd>⇧I</kbd>`;c.onclick=investigateAll}
+  else if(!allDisp()){const n=ORDER.filter(k=>!S.disp[k]).length;c.innerHTML=`Review next · ${n} left <kbd>J</kbd>`;c.onclick=()=>{go("review");nextOpen()}}
+  else{c.innerHTML=`Sign batch decision <kbd>D</kbd>`;c.onclick=openDecision}
+  const left=ORDER.filter(k=>!S.disp[k]).length;$("railBadge").textContent=left;$("railBadge").style.display=left?"grid":"none";
+  const ch=$("statusChip");
+  if(S.decision==="release"){ch.className="chip c-grn";ch.textContent="Released"}
+  else if(S.decision==="hold"){ch.className="chip c-red";ch.textContent="On hold"}
+  else{ch.className="chip c-amb";ch.textContent=allDisp()?"Ready for decision":"Pending QA review"}
+}
+
+/* ================= QUEUE ================= */
+function renderQueue(){
+  $("qlist").innerHTML=ORDER.map(k=>{const x=EX[k],d=S.disp[k],sev=d?d.sev:S.draft[k].sev;
+    let state;
+    if(d)state=`<span class="state ok">✓ Signed</span>`;
+    else if(S.run[k])state=`<span class="state ready"><span class="spin"></span>Investigating</span>`;
+    else if(S.done[k])state=`<span class="state ready">● Ready for review</span>`;
+    else state=`<span class="state">Not investigated</span>`;
+    const pr=S.run[k]?`<div class="prog"><i style="width:${S.prog[k]/x.trace.length*100}%"></i></div>`:"";
+    const imp=S.done[k]?x.blast.filter(b=>b[0]!=="MF-24117").length:null;
+    return `<div class="qi ${S.sel===k?"sel":""}" data-k="${k}">
+      <div class="r1"><span class="sev ${sev}">${sev}</span><span class="mono faint" style="font-size:11px">Entry ${x.entry}</span></div>
+      <div class="tt" style="margin-top:6px">${x.title}</div>
+      <div class="meta">${x.step}</div>
+      <div class="r3">${imp?`<span class="lnk" style="color:var(--pur)">+${imp} batch${imp>1?"es":""}</span>`:""}${state}</div>${pr}</div>`}).join("");
+  document.querySelectorAll(".qi").forEach(el=>el.onclick=()=>select(el.dataset.k));
+}
+function select(k){S.sel=k;renderQueue();renderCenter();renderRight()}
+function nextOpen(){const k=ORDER.find(k=>!S.disp[k]);if(k)select(k)}
+
+/* ================= CENTER ================= */
+const NW=136,NH=50;
+function graph(x,lit){
+  const W=770,H=285,c=k=>{const n=x.nodes[k];return[n[0]+NW/2,n[1]+NH/2]};
+  let s=`<svg viewBox="0 0 ${W} ${H}" id="gsvg">`;
+  x.edges.forEach(([a,b])=>{const[x1,y1]=c(a),[x2,y2]=c(b);const on=lit.has(a)&&lit.has(b);
+    s+=`<path class="e ${on?"lit":""}" data-e="${a}|${b}" d="M${x1},${y1} C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2},${y2}"/>`});
+  for(const[k,n]of Object.entries(x.nodes)){const[nx,ny,t1,t2,kind,ty]=n;
+    s+=`<g class="n k-${kind} ${lit.has(k)?"lit":""}" data-n="${k}"><rect x="${nx}" y="${ny}" width="${NW}" height="${NH}" rx="8"/>
+    <rect class="bar" x="${nx}" y="${ny+10}" width="3" height="${NH-20}" rx="1.5"/>
+    <text class="ty" x="${nx+12}" y="${ny+14}">${ty}</text><text class="t1" x="${nx+12}" y="${ny+29}">${esc(t1)}</text><text class="t2" x="${nx+12}" y="${ny+42}">${esc(t2)}</text></g>`}
+  return s+"</svg>";
+}
+function litSet(k){const x=EX[k],s=new Set();x.trace.slice(0,S.prog[k]).forEach(t=>t[4].forEach(n=>s.add(n)));return s}
+function traceLi(t,i){return `<li><span class="ic">${i+1}</span><div><div class="tl">${t[0]}<em>(${esc(t[1])})</em></div><div class="tx">${esc(t[3])}</div></div>
+  <div class="tm">${t[2]?`<span class="stag">${t[2]}</span>`:""}<span>${[142,88,231,117,96,184][i]} ms</span></div></li>`}
+function renderCenter(){
+  const k=S.sel,x=EX[k];
+  if(S.decision){renderFinal();return}
+  const lit=litSet(k);
+  let fh=`<div class="facts"><div><div class="k">Recorded</div><div class="v">${x.fact[0]}</div></div><div><div class="k">Expected</div><div class="v">${x.fact[1]}</div></div><div class="gap"><div class="k">Gap</div><div class="v">${x.fact[2]}</div></div>`;
+  if(x.range){const[lo,hi,v,mn,mx,u]=x.range,p=a=>(a-mn)/(mx-mn)*100;
+    fh+=`<div class="rangebar"><div class="rb"><div class="ok" style="left:${p(lo)}%;width:${p(hi)-p(lo)}%"></div><div class="mk" style="left:${p(v)}%"><span>${v} ${u}</span></div>
+    <span class="lb" style="left:${p(lo)}%">${lo}</span><span class="lb" style="left:${p(hi)}%">${hi}</span></div></div>`}
+  fh+=`</div>`;
+  const started=S.prog[k]>0||S.run[k];
+  $("center").innerHTML=`<div class="cwrap">
+   <div class="xh"><div style="flex:1"><div class="mono faint" style="font-size:11.5px">ENTRY ${x.entry} · ${x.step.toUpperCase()}</div><h2>${x.title}</h2></div>
+     ${S.done[k]?`<span class="chip c-grn" style="margin-top:4px">Investigated · ${x.trace.length} lookups</span>`:""}</div>
+   ${fh}
+   <div class="panel"><div class="ph"><span class="t">How the agent traced it</span><span class="s">click any node for source data</span>
+     <div class="legend"><span><i style="background:var(--red)"></i>Issue</span><span><i style="background:#12b76a"></i>Clears</span><span><i style="background:var(--acc)"></i>Context</span><span><i style="background:var(--pur)"></i>Batch</span></div></div>
+     <div class="gwrap" id="gwrap">${graph(x,lit)}
+       ${started?"":`<div class="cta"><div class="box"><button class="btn pri" id="runOne">Investigate this exception <kbd>I</kbd></button><p>Queries eBMR, CMMS, LIMS, ERP, LMS and DMS. About 4 seconds.</p></div></div>`}
+     </div></div>
+   <div class="panel" ${started?"":'style="display:none"'}><div class="ph"><span class="t">Agent log</span><span class="s" id="tcount">${S.prog[k]} of ${x.trace.length} lookups</span></div>
+     <ul class="trace" id="trace">${x.trace.slice(0,S.prog[k]).map(traceLi).join("")}</ul>
+     ${S.run[k]?`<div class="think" id="think" style="padding:0 14px 12px"><span class="spin"></span><span class="shim">Following the next link...</span></div>`:""}</div>
+  </div>`;
+  if(!started)$("runOne").onclick=()=>investigate(k);
+  bindGraph();
+}
+function bindGraph(){
+  document.querySelectorAll("#gsvg .n").forEach(g=>g.onclick=ev=>{ev.stopPropagation();inspect(g.dataset.n)});
+}
+function inspect(nk){
+  document.querySelector(".insp")?.remove();
+  const x=EX[S.sel],n=x.nodes[nk],wrap=$("gwrap"),svg=$("gsvg");
+  const sc=svg.getBoundingClientRect().width/770;
+  let left=(n[0]+NW+8)*sc,top=n[1]*sc;
+  if(left+260>wrap.clientWidth)left=n[0]*sc-258;
+  const el=document.createElement("div");el.className="insp";el.style.left=left+"px";el.style.top=Math.max(4,Math.min(top,wrap.clientHeight-170))+"px";
+  el.innerHTML=`<div class="ih"><span class="faint" style="font-size:10.5px;font-weight:700;letter-spacing:.6px">${n[5]}</span><b>${esc(n[2])}</b><span class="muted" style="font-size:12px">${esc(n[3])}</span></div>
+   <dl>${Object.entries(n[7]).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>
+   ${n[6]?`<div class="if"><span class="stag">${n[6]}</span>source record · read-only</div>`:""}`;
+  wrap.appendChild(el);
+}
+document.addEventListener("click",()=>document.querySelector(".insp")?.remove());
+
+/* ================= RUNNER ================= */
+function investigate(k,quiet){
+  if(S.run[k]||S.done[k])return;
+  S.run[k]=true;S.prog[k]=0;
+  log("agent","BatchLens agent","Investigation started",`${EX[k].title} (entry ${EX[k].entry})`);
+  if(S.sel===k){renderCenter();}
+  renderQueue();renderHeader();
+  const x=EX[k];
+  const tick=()=>{
+    if(!S.run[k])return;
+    S.prog[k]++;
+    const i=S.prog[k]-1,t=x.trace[i];
+    if(S.sel===k&&S.view==="review"&&$("trace")){
+      $("trace").insertAdjacentHTML("beforeend",traceLi(t,i));$("tcount").textContent=`${S.prog[k]} of ${x.trace.length} lookups`;
+      const lit=litSet(k);
+      t[4].forEach(n=>{const g=document.querySelector(`#gsvg [data-n="${n}"]`);if(g){g.classList.add("lit","new")}});
+      document.querySelectorAll("#gsvg .e").forEach(p=>{const[a,b]=p.dataset.e.split("|");if(lit.has(a)&&lit.has(b))p.classList.add("lit")});
+    }
+    renderQueue();
+    if(S.prog[k]<x.trace.length)setTimeout(tick,720);
+    else{
+      S.run[k]=false;S.done[k]=true;
+      const n=x.blast.filter(b=>b[0]!=="MF-24117").length;
+      log("agent","BatchLens agent","Investigation complete",`${x.trace.length} lookups across ${new Set(x.trace.map(t=>t[2])).size} systems. Proposed ${x.sev}. ${n} other batch(es) affected`);
+      if(S.sel===k){renderCenter();renderRight()}
+      renderQueue();renderHeader();
+      if(allDone()&&!quiet)toast("All 4 exceptions investigated. Review each and sign.");
+    }
+  };
+  setTimeout(tick,500);
+}
+function investigateAll(){
+  $("tour").style.display="none";go("review");
+  ORDER.forEach((k,i)=>setTimeout(()=>investigate(k),i*300));
+}
+
+/* ================= RIGHT ================= */
+function renderRight(){
+  const k=S.sel,x=EX[k],d=S.disp[k],dr=S.draft[k];
+  if(S.decision){$("right").innerHTML=decisionSummary();return}
+  if(!S.done[k]){
+    $("right").innerHTML=`<div class="colh"><div class="t">Disposition</div></div>
+      ${S.run[k]?`<div class="skel"><div class="l" style="width:40%"></div><div class="l"></div><div class="l" style="width:85%"></div><div class="l" style="width:60%"></div><br><div class="l" style="width:30%"></div><div class="l"></div><div class="l" style="width:75%"></div></div>`
+      :`<div class="empty"><div class="ico"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div><b>Nothing to decide yet</b>Run the investigation to get a root cause, affected batches and a draft deviation.</div>`}`;
+    return;
+  }
+  const ro=!!d,sev=ro?d.sev:dr.sev,c=ro?d.c:dr.c;
+  const bl=x.blast.length?`<div class="bl">${x.blast.map(b=>`<div class="bli"><b>${b[0]}</b><span class="act ${b[1]}">${b[1]}</span><span class="w">${BATCHES[b[0]]} · ${esc(b[2])}</span></div>`).join("")}</div>`
+    :`<div class="bli"><b style="font-family:inherit">No other batch affected</b><span class="act None">None</span></div>`;
+  $("right").innerHTML=`
+   <div class="colh"><div class="t">Disposition ${ro?'<span class="chip c-grn" style="margin-left:auto;text-transform:none;letter-spacing:0">Signed</span>':""}</div></div>
+   <div class="rsec"><h4>Proposed root cause</h4><div class="rc">${esc(x.rc)}</div>
+     <div class="confrow"><span>Confidence</span><div class="meter"><i style="width:${x.conf*100}%"></i></div><b style="color:var(--ink)">${Math.round(x.conf*100)}%</b></div>
+     <ul class="evl">${x.ev.map(e=>`<li data-n="${e[1]}"><span class="ck">✓</span><span>${esc(e[0])}</span><span class="lk">${x.nodes[e[1]][6]||""}</span></li>`).join("")}</ul>
+     <div class="faint" style="font-size:11.5px;margin-top:6px">Hover evidence to see it on the graph.</div></div>
+   <div class="rsec"><h4>Other batches affected <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:500">${x.blast.filter(b=>b[0]!=="MF-24117").length} found</span></h4>${bl}</div>
+   <div class="rsec"><h4>Classification</h4>
+     <div class="seg" id="seg">${["minor","major","critical"].map(s=>`<button data-s="${s}" class="${sev===s?"on":""}" ${ro?"disabled":""}>${s[0].toUpperCase()+s.slice(1)}${x.sev===s?'<span class="ai">AI</span>':""}</button>`).join("")}</div>
+     ${!ro&&sev!==x.sev?`<div class="warn">You changed the agent's proposal (${x.sev}). The override is recorded in the audit trail.</div>`:""}
+     <label class="fl">Correction <span>· fix this occurrence</span></label><textarea class="ta" data-i="0" ${ro?"disabled":""}>${esc(c[0])}</textarea>
+     <label class="fl">Corrective action <span>· fix the cause</span></label><textarea class="ta" data-i="1" ${ro?"disabled":""}>${esc(c[1])}</textarea>
+     <label class="fl">Preventive action <span>· stop it happening anywhere</span></label><textarea class="ta" data-i="2" ${ro?"disabled":""}>${esc(c[2])}</textarea>
+   </div>
+   <div class="signbar">${ro?`<div class="signed" style="flex:1">✓ Signed by ${d.by} · ${d.at}</div>`
+     :`<span class="faint" style="font-size:12px">Drafted by agent. You decide.</span><button class="btn pri" id="signDev" style="margin-left:auto">Sign deviation <kbd>S</kbd></button>`}</div>`;
+  document.querySelectorAll(".evl li").forEach(li=>{
+    li.onmouseenter=()=>document.querySelector(`#gsvg [data-n="${li.dataset.n}"]`)?.classList.add("focus");
+    li.onmouseleave=()=>document.querySelector(`#gsvg [data-n="${li.dataset.n}"]`)?.classList.remove("focus")});
+  if(ro)return;
+  document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{dr.sev=b.dataset.s;renderRight();renderQueue()});
+  document.querySelectorAll(".ta").forEach(t=>t.oninput=()=>dr.c[+t.dataset.i]=t.value);
+  $("signDev").onclick=()=>openSignDev(k);
+}
+
+/* ================= MODALS ================= */
+function modal(html){$("modal").innerHTML=html;$("mbg").classList.add("on")}
+function closeModal(){$("mbg").classList.remove("on")}
+$("mbg").onclick=e=>{if(e.target===$("mbg"))closeModal()};
+function sigBlock(){return `<div class="sigbox"><div class="avatar">PN</div><div><b>${ME.name}</b><div class="muted" style="font-size:12px">${ME.role} · authenticated via SSO</div></div><span class="faint mono" style="margin-left:auto;font-size:11px">${tnow()}</span></div>`}
+function openSignDev(k){
+  const x=EX[k],dr=S.draft[k];
+  modal(`<div class="mh"><h3>Sign deviation</h3><p>${x.title} · entry ${x.entry}</p></div>
+   <div class="mb"><div class="mlist"><div><span class="sev ${dr.sev}">${dr.sev}</span>Classification${dr.sev!==x.sev?` <span class="faint">(agent proposed ${x.sev})</span>`:""}</div>
+     <div><span class="muted" style="width:90px">Affected</span>${x.blast.filter(b=>b[0]!=="MF-24117").map(b=>`<span class="lnk">${b[0]}</span>`).join(" ")||"None"}</div></div>
+     <label class="fl">Meaning of signature</label><select class="inp" id="mMean"><option>Reviewed and approved</option><option>Reviewed with comments</option></select>
+     <div style="margin-top:12px">${sigBlock()}</div>
+     <label class="chk"><input type="checkbox" id="mAck">I confirm this electronic signature is the legally binding equivalent of my handwritten signature.</label></div>
+   <div class="mf"><button class="btn" id="mX">Cancel</button><button class="btn pri" id="mOk" disabled>Sign</button></div>`);
+  $("mAck").onchange=()=>$("mOk").disabled=!$("mAck").checked;$("mX").onclick=closeModal;
+  $("mOk").onclick=()=>{
+    S.disp[k]={sev:dr.sev,c:[...dr.c],by:ME.name,at:tnow(),meaning:$("mMean").value};
+    log("human",`${ME.name} (QA)`,"Deviation signed",`${x.title}: ${dr.sev.toUpperCase()}${dr.sev!==x.sev?` (overrode agent proposal ${x.sev.toUpperCase()})`:""}. ${$("mMean").value}`);
+    closeModal();toast(`Deviation signed · ${ORDER.filter(k=>!S.disp[k]).length} left`);
+    renderQueue();renderRight();renderHeader();
+    const nx=ORDER.find(k=>!S.disp[k]);
+    if(nx)setTimeout(()=>select(nx),350);else setTimeout(openDecision,450);
+  };
+}
+function impacted(){const m={};ORDER.forEach(k=>{if(!S.done[k])return;EX[k].blast.forEach(([b,a,w])=>{(m[b]=m[b]||{acts:[],ex:[]});m[b].acts.push(a);m[b].ex.push({k,a,w})})});
+  for(const b in m){const a=m[b].acts;m[b].act=a.includes("Hold")?"Hold":a.includes("Assess")?"Assess":"None"}return m}
+function openDecision(){
+  if(!allDisp())return;
+  const maj=ORDER.filter(k=>SEVW[S.disp[k].sev]>=2);
+  const others=Object.entries(impacted()).filter(([b])=>b!=="MF-24117");
+  const rec=maj.length?"hold":"release";
+  modal(`<div class="mh"><h3>Batch decision · MF-24117</h3><p>${ORDER.length} deviations signed, ${maj.length} major. ${others.length} other batches need action.</p></div>
+   <div class="mb">
+    <div class="mlist">${ORDER.map(k=>`<div><span class="sev ${S.disp[k].sev}">${S.disp[k].sev}</span>${EX[k].title}</div>`).join("")}</div>
+    <label class="fl">Decision</label>
+    <div class="seg" id="dSeg"><button data-d="hold" class="${rec==="hold"?"on":""}">Hold</button><button data-d="release" class="${rec==="release"?"on":""}">Release</button></div>
+    <div id="dWarn"></div>
+    <label class="fl">Reason</label><textarea class="ta" id="dReason">${maj.length?"Hold pending L-7781 retest result and TT-204 as-found calibration.":"All deviations minor with no product impact."}</textarea>
+    <div style="margin-top:12px">${sigBlock()}</div>
+    <label class="chk"><input type="checkbox" id="dAck">I confirm this electronic signature is the legally binding equivalent of my handwritten signature.</label></div>
+   <div class="mf"><button class="btn" id="dX">Cancel</button><button class="btn pri" id="dOk" disabled>Sign decision</button></div>`);
+  let dec=rec;
+  const warn=()=>$("dWarn").innerHTML=dec==="release"&&maj.length?`<div class="warn">${maj.length} major deviation(s) are open. Releasing needs a documented justification.</div>`:"";
+  warn();
+  document.querySelectorAll("#dSeg button").forEach(b=>b.onclick=()=>{dec=b.dataset.d;document.querySelectorAll("#dSeg button").forEach(x=>x.classList.toggle("on",x===b));warn()});
+  $("dAck").onchange=()=>$("dOk").disabled=!$("dAck").checked;$("dX").onclick=closeModal;
+  $("dOk").onclick=()=>{S.decision=dec;S.reason=$("dReason").value;
+    log("human",`${ME.name} (QA)`,dec==="hold"?"Batch placed on hold":"Batch released",`Reviewed and approved. Reason: ${S.reason}`);
+    others.forEach(([b,v])=>log("system","BatchLens","Action created",`${v.act} on ${b}: ${v.ex.map(e=>EX[e.k].title).join("; ")}`));
+    closeModal();toast(dec==="hold"?"Batch on hold. Follow-up actions created.":"Batch released.");
+    renderAll();};
+}
+function decisionSummary(){
+  return `<div class="colh"><div class="t">Decision</div></div><div class="rsec"><div class="rc">${S.decision==="hold"?"On hold":"Released"}</div>
+   <div class="muted" style="margin-top:6px;font-size:12.5px">${esc(S.reason)}</div><div style="margin-top:12px" class="signed">✓ Signed by ${ME.name}</div></div>`;
+}
+function renderFinal(){
+  const others=Object.entries(impacted()).filter(([b])=>b!=="MF-24117");const hold=S.decision==="hold";
+  $("center").innerHTML=`<div class="final">
+    <div class="big" style="background:${hold?"var(--red-50)":"var(--grn-50)"};color:${hold?"var(--red)":"var(--grn)"}"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px">${hold?'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>':'<path d="M20 6L9 17l-5-5"/>'}</svg></div>
+    <h2>Batch MF-24117 ${hold?"placed on hold":"released"}</h2>
+    <p>Reviewed 4 exceptions instead of 42 entries. ${others.length} follow-up actions created on other batches.</p>
+    <div class="list">${others.map(([b,v])=>`<div><span class="act ${v.act}">${v.act}</span><b class="mono">${b}</b><span class="muted">${BATCHES[b]}</span><span style="margin-left:auto;font-size:12px" class="muted">${v.ex.length} deviation${v.ex.length>1?"s":""}</span></div>`).join("")}</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:18px"><button class="btn" onclick="go('impact')">See impact map</button><button class="btn" onclick="go('audit')">Open audit trail</button><button class="btn pri" onclick="go('roi')">See the business case</button></div></div>`;
+}
+
+/* ================= RECORD ================= */
+function renderRecord(){
+  $("stepChips").innerHTML=[["all","All steps"],...STEPS.map(s=>[s[0],s[1]])].map(([v,l])=>`<button class="fchip ${S.rec.step===v?"on":""}" data-s="${v}">${l}</button>`).join("");
+  document.querySelectorAll("#stepChips .fchip").forEach(b=>b.onclick=()=>{S.rec.step=b.dataset.s;renderRecord()});
+  $("recEx").classList.toggle("on",S.rec.ex);
+  const q=S.rec.q.toLowerCase();
+  let h=`<thead><tr><th style="width:60px">#</th><th>Parameter</th><th>Recorded</th><th>Limit</th><th>Recorded by</th><th>Verified by</th><th style="width:120px">Check</th></tr></thead><tbody>`;let cnt=0;
+  STEPS.forEach(([n,name,eq])=>{
+    if(S.rec.step!=="all"&&S.rec.step!==n)return;
+    const rows=E.filter(r=>r[0].split(".")[0]===n&&(!S.rec.ex||r[6])&&(!q||(r.join(" ")+" "+OPS[r[4]]+" "+(OPS[r[5]]||"")).toLowerCase().includes(q)));
+    if(!rows.length)return;cnt+=rows.length;
+    h+=`<tr class="grp"><td colspan="7">Step ${n} · ${name}${eq?` <span class="faint" style="font-weight:500">· ${eq}</span>`:""}</td></tr>`;
+    rows.forEach(r=>{const ex=r[6];
+      h+=`<tr class="${ex?"exr":""}" ${ex?`data-k="${ex}"`:""}><td class="mono faint">${r[0]}</td><td>${r[1]}</td><td><b class="num">${r[2]}</b></td><td class="muted">${r[3]}</td><td>${OPS[r[4]]}</td>
+      <td>${r[5]?OPS[r[5]]:'<span style="color:var(--red);font-weight:600">Missing</span>'}</td><td>${ex?(S.disp[ex]?'<span class="ok-dot" style="color:var(--acc)">Signed</span>':'<span class="ex-dot">Exception</span>'):'<span class="ok-dot">Passed</span>'}</td></tr>`})});
+  if(!cnt)h+=`<tr><td colspan="7"><div class="empty"><b>No entries match</b>Try a different search or step.</div></td></tr>`;
+  $("recTable").innerHTML=h+"</tbody>";
+  document.querySelectorAll("#recTable tr[data-k]").forEach(tr=>tr.onclick=()=>{go("review");select(tr.dataset.k)});
+}
+$("recSearch").oninput=e=>{S.rec.q=e.target.value;renderRecord()};
+$("recEx").onclick=()=>{S.rec.ex=!S.rec.ex;renderRecord()};
+$("passedLink").onclick=()=>{S.rec.ex=false;go("record")};
+
+/* ================= IMPACT ================= */
+function renderImpact(){
+  const m=impacted();const keys=["MF-24112","MF-24115","MF-24117","MF-24120"].filter(b=>m[b]);
+  let h=`<h2 class="h1">Impact across batches</h2><p class="lead">Root causes rarely stay in one batch. Every investigated exception is traced to the other batches it touches, with the strictest recommended action shown per batch.</p>`;
+  if(!keys.length){$("impact").innerHTML=h+`<div class="card"><div class="empty"><div class="ico">◎</div><b>No investigations yet</b>Investigate exceptions to build the impact map.<div style="margin-top:12px"><button class="btn pri" onclick="investigateAll()">Investigate all 4</button></div></div></div>`;return}
+  h+=`<div class="imp">${keys.map(b=>`<div class="bcard ${m[b].act}"><div style="display:flex;align-items:center"><span class="id">${b}</span><span class="act ${m[b].act}" style="margin-left:auto">${m[b].act}</span></div>
+    <div class="stt">${BATCHES[b]}</div><div style="font-size:12px" class="muted">${m[b].ex.length} linked deviation${m[b].ex.length>1?"s":""}</div>
+    <div class="links">${m[b].ex.map(e=>`<span class="lnk">${EX[e.k].entry}</span>`).join("")}</div></div>`).join("")}</div>`;
+  h+=`<div class="card"><table><thead><tr><th style="width:120px">Batch</th><th style="width:180px">Status</th><th>Linked deviation</th><th style="width:100px">Action</th><th>Why</th></tr></thead><tbody>`;
+  keys.forEach(b=>m[b].ex.forEach((e,i)=>{h+=`<tr>${i?"<td></td><td></td>":`<td class="mono"><b>${b}</b></td><td class="muted">${BATCHES[b]}</td>`}<td>${EX[e.k].title}</td><td><span class="act ${e.a}">${e.a}</span></td><td class="muted">${esc(e.w)}</td></tr>`}));
+  $("impact").innerHTML=h+"</tbody></table></div>";
+}
+
+/* ================= ROI ================= */
+const RD={b:120,m:3.5,n:.75,c:1200,d:6,e:2.5,v:40};let R={...RD};
+const RF=[["b","Batches per month","",20,400,10],["m","Manual review per batch","h",1,8,.5],["n","Review with BatchLens","h",.25,3,.25],["c","Loaded QA cost per hour","₹",400,4000,100],["d","Release cycle today","days",2,15,.5],["e","Release cycle with BatchLens","days",1,10,.5],["v","Value of one batch","₹ L",5,200,5]];
+const inr=v=>v>=1e7?"₹"+(v/1e7).toFixed(2)+" Cr":"₹"+(v/1e5).toFixed(1)+" L";
+function renderROI(){
+  if(!$("roiIn").children.length){
+    $("roiIn").innerHTML=RF.map(([k,l,u,mn,mx,st])=>`<div class="fld"><div class="lr"><span>${l} <span class="faint">${u}</span></span><input type="number" id="n-${k}" min="${mn}" max="${mx}" step="${st}"></div><input type="range" id="s-${k}" min="${mn}" max="${mx}" step="${st}"></div>`).join("");
+    RF.forEach(([k])=>{$("n-"+k).oninput=e=>{R[k]=+e.target.value||0;calc()};$("s-"+k).oninput=e=>{R[k]=+e.target.value;calc()}});
+    $("roiReset").onclick=()=>{R={...RD};calc()};
+  }
+  calc();
+}
+function calc(){
+  RF.forEach(([k])=>{if(document.activeElement!==$("n-"+k))$("n-"+k).value=R[k];$("s-"+k).value=R[k]});
+  const hrs=Math.max(0,(R.m-R.n)*R.b),cost=hrs*R.c*12,wc=Math.max(0,R.b/30*(R.d-R.e)*R.v*1e5),carry=wc*.12;
+  $("rHero").textContent=inr(cost+carry);
+  $("rHeroS").textContent=`${inr(cost)} review effort + ${inr(carry)} carrying cost (12% on inventory released earlier)`;
+  $("rH").textContent=Math.round(hrs).toLocaleString("en-IN");$("rF").textContent=(hrs/160).toFixed(1);$("rW").textContent=inr(wc);
+  const row=(l,a,b,u,mx)=>`<div class="cr"><span>${l}</span><div class="tr"><i class="a" style="width:${a/mx*100}%"></i><i class="b" style="width:${b/mx*100}%"></i></div><span class="num"><b>${a}</b> → <b style="color:var(--acc)">${b}</b> ${u}</span></div>`;
+  $("rCmp").innerHTML=row("Review per batch",R.m,R.n,"h",Math.max(R.m,R.n))+row("Release cycle",R.d,R.e,"days",Math.max(R.d,R.e))+row("Entries read per batch",42,4,"",42)+row("Other batches flagged at review",0,3,"",3);
+}
+
+/* ================= AUDIT ================= */
+function renderAudit(){
+  $("auditChips").innerHTML=[["all","All"],["human","People"],["agent","Agent"],["system","System"]].map(([v,l])=>`<button class="fchip ${S.af===v?"on":""}" data-a="${v}">${l} <span class="faint">${v==="all"?S.audit.length:S.audit.filter(a=>a.kind===v).length}</span></button>`).join("")+
+    `<span class="faint" style="margin-left:auto;font-size:12px">Chain intact ✓</span>`;
+  document.querySelectorAll("#auditChips .fchip").forEach(b=>b.onclick=()=>{S.af=b.dataset.a;renderAudit()});
+  const rows=S.audit.filter(a=>S.af==="all"||a.kind===S.af);
+  $("auditBody").innerHTML=rows.map(a=>`<tr><td class="mono faint">${a.t}</td><td><span class="who"><i class="${a.kind==="agent"?"ag":a.kind==="human"?"hu":"sy"}">${a.kind==="agent"?"AI":a.kind==="human"?"PN":"SY"}</i>${esc(a.actor)}</span></td><td><b>${esc(a.action)}</b></td><td class="muted">${esc(a.detail)}</td><td class="hash">${a.h}</td></tr>`).join("");
+}
+
+/* ================= SHORTCUTS ================= */
+function help(){modal(`<div class="mh"><h3>Keyboard shortcuts</h3><p>Work through a batch without touching the mouse.</p></div><div class="mb"><div class="keys" style="padding-bottom:10px">
+  <kbd>J</kbd><span>Next exception</span><kbd>K</kbd><span>Previous exception</span><kbd>I</kbd><span>Investigate selected</span><kbd>⇧ I</kbd><span>Investigate all</span>
+  <kbd>S</kbd><span>Sign selected deviation</span><kbd>D</kbd><span>Batch decision</span><kbd>1</kbd><span>to <kbd>6</kbd> switch views</span><kbd>Esc</kbd><span>Close dialogs</span></div></div>
+  <div class="mf"><button class="btn" onclick="closeModal()">Close</button></div>`)}
+$("helpBtn").onclick=help;
+function about(e){e&&e.preventDefault();modal(`<div class="mh"><h3>About this prototype</h3><p>A front-end prototype built to show the experience of review-by-exception batch release.</p></div>
+  <div class="mb about">
+   <div class="grid">
+    <div class="bx g"><b>Real</b><ul><li>Product design and user flow</li><li>Plant data model (ontology)</li><li>Exception and impact logic</li><li>E-signature and audit-trail patterns</li><li>SQL schema and rules in <a href="https://github.com/virajsangale10/batchlens/tree/main/backend" target="_blank" rel="noopener">/backend</a></li></ul></div>
+    <div class="bx a"><b>Simulated here</b><ul><li>All batches, people and numbers</li><li>The agent's steps are scripted, not a live LLM</li><li>No connection to real plant systems</li><li>ROI defaults are illustrative</li></ul></div>
+   </div>
+   <div class="stack"><b>How the production version works:</b> the plant data model lives in Postgres and is fed from eBMR, LIMS, CMMS, ERP, LMS and DMS. Deterministic SQL rules find exceptions first. An LLM agent then investigates each exception through typed tool calls over the model, and cites SOP clauses using retrieval (RAG). React front end, FastAPI back end. AI only proposes; a named person always signs.</div>
+   <p style="font-size:12.8px;margin:12px 0 4px">Read the <a href="PRD.html" target="_blank">product doc (PRD)</a> or the <a href="https://github.com/virajsangale10/batchlens" target="_blank" rel="noopener">code on GitHub</a>. Built by Viraj Sangale.</p>
+  </div>
+  <div class="mf"><button class="btn" onclick="closeModal()">Close</button></div>`)}
+$("aboutBtn").onclick=about;$("tourAbout").onclick=about;$("footAbout").onclick=about;
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){closeModal();document.querySelector(".insp")?.remove();return}
+  if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)||$("mbg").classList.contains("on"))return;
+  const views=["review","record","impact","roi","process","audit"];
+  if(/^[1-6]$/.test(e.key)){go(views[+e.key-1]);return}
+  if(e.key==="?"){help();return}
+  if($("tour").style.display!=="none"&&S.view==="review"){if(e.key==="I"){investigateAll()}return}
+  const i=ORDER.indexOf(S.sel);
+  if(e.key==="j"||e.key==="ArrowDown"){go("review");select(ORDER[Math.min(i+1,ORDER.length-1)])}
+  else if(e.key==="k"||e.key==="ArrowUp"){go("review");select(ORDER[Math.max(i-1,0)])}
+  else if(e.key==="I")investigateAll();
+  else if(e.key==="i")investigate(S.sel);
+  else if(e.key==="s"&&S.done[S.sel]&&!S.disp[S.sel])openSignDev(S.sel);
+  else if(e.key==="d")openDecision();
+});
+
+/* ================= INIT ================= */
+$("tourGo").onclick=investigateAll;
+$("tourSkip").onclick=()=>{$("tour").style.display="none"};
+$("resetBtn").onclick=()=>{ORDER.forEach(k=>S.run[k]=false);fresh();boot();$("tour").style.display="grid";go("review");toast("Demo reset")};
+function renderAll(){renderHeader();renderQueue();renderCenter();renderRight();if(S.view!=="review")go(S.view)}
+function boot(){log("system","eBMR","Batch record closed","MF-24117 submitted for QA review by K. Iyer, 42 entries");
+  log("system","BatchLens","Rules check complete","42 entries checked against master batch record: 38 passed, 4 exceptions");renderAll()}
+boot();
+</script>
+</body>
+</html>
