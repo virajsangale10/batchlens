@@ -376,7 +376,38 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
 .toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:60;align-items:center}
 .toast{background:#0c0e14;color:#fff;padding:9px 14px;border-radius:10px;font-size:12.8px;box-shadow:var(--sh3);display:flex;gap:8px;align-items:center;animation:pop .2s ease}
 .toast .g{color:#6ce9a6}
-.tour{position:absolute;inset:0;background:rgba(247,247,248,.7);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:20}
+.tour{position:fixed;inset:0;z-index:40;overflow:auto;display:grid;place-items:center;padding:32px 24px;
+  background:radial-gradient(900px 500px at 85% -10%,#e4e9ff 0%,transparent 60%),radial-gradient(700px 400px at -10% 110%,#efeaff 0%,transparent 60%),#fafafb}
+.intro{width:100%;max-width:880px;animation:pop .3s ease}
+.ibrand{display:flex;align-items:center;gap:10px;margin-bottom:34px}
+.ibrand .logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#5b74ff,#3352ff);display:grid;place-items:center}
+.ibrand b{font-size:15px;letter-spacing:-.2px}
+.ipill{margin-left:auto;font-size:11.5px;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:3px 10px;background:#fff}
+.intro .ey{font-size:12px;font-weight:600;color:var(--acc);text-transform:uppercase;letter-spacing:.8px}
+.intro h1{font-size:46px;line-height:1.05;letter-spacing:-1.6px;margin:10px 0 14px;font-weight:700}
+.isub{font-size:16px;color:var(--ink2);max-width:690px;margin:0 0 26px;line-height:1.55}
+.ithree{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ithree>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--sh1)}
+.ithree .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--acc-50);color:var(--acc);font-size:12px;font-weight:700;margin-bottom:8px}
+.ithree b{display:block;font-size:14.5px;margin-bottom:3px}
+.ithree p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+.ichain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.ichain i{font-style:normal;color:#8c9cff;font-weight:700}
+.ck{display:inline-flex;flex-direction:column;border:1px solid #c7d0ff;background:var(--acc-50);border-radius:8px;padding:6px 10px;font-size:12.8px;font-weight:600}
+.ck em{font-style:normal;font-weight:500;font-size:11px;color:var(--muted)}
+.ck.r{border-color:#fda29b;background:var(--red-50)}.ck.r em{color:var(--red)}
+.ck.p{border-color:#d9d6fe;background:var(--pur-50)}.ck.p em{color:var(--pur)}
+.icap{font-size:11.5px;color:var(--faint);margin:6px 2px 0}
+.istats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+.istats div{border-left:3px solid var(--acc);padding:2px 0 2px 12px}
+.istats b{display:block;font-size:22px;letter-spacing:-.6px}
+.istats span{font-size:12.5px;color:var(--muted)}
+.iact{display:flex;align-items:center;gap:10px;margin-top:28px;flex-wrap:wrap}
+.btn.big{height:42px;padding:0 18px;font-size:14px;border-radius:10px}
+.iact a{margin-left:8px;color:var(--acc);font-weight:600;font-size:13px;text-decoration:none}
+.ifoot{font-size:11.5px;color:var(--faint);margin-top:14px;max-width:690px}
+@media (max-height:820px){.tour{padding:18px 24px}.intro h1{font-size:38px;margin:6px 0 10px}.ibrand{margin-bottom:16px}.isub{margin-bottom:16px;font-size:15px}
+  .ithree>div{padding:12px 14px}.ichain{margin-top:14px;padding:10px 14px}.istats{margin-top:14px}.iact{margin-top:18px}}
 .tcard{width:520px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh3);padding:24px;animation:pop .25s ease}
 .tcard .ey{font-size:11.5px;font-weight:600;color:var(--acc);text-transform:uppercase;letter-spacing:.6px}
 .tcard h2{margin:6px 0 6px;font-size:21px;letter-spacing:-.4px}
@@ -460,24 +491,40 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
           <div class="col c" id="center"></div>
           <div class="col r" id="right"></div>
         </div>
-        <div class="tour" id="tour">
-          <div class="tcard">
-            <div class="ey">2-minute demo</div>
-            <h2>You're the QA reviewer for batch MF-24117</h2>
-            <p>Before a batch of tablets can be sold, QA reads its whole record. BatchLens shows only the 4 entries out of 42 that broke a rule, explains why each happened, and finds other batches hit by the same cause.</p>
-            <div class="tsteps">
-              <div><b>1</b><span><strong>Watch</strong> the agent trace each problem through machines, calibration, materials, training and SOPs.</span></div>
-              <div><b>2</b><span><strong>Decide</strong> on each one: check the evidence, then sign.</span></div>
-              <div><b>3</b><span><strong>Release or hold</strong> the batch. Every action is logged.</span></div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center">
-              <button class="btn pri" id="tourGo">Start guided demo</button>
-              <button class="btn" id="tourSkip">Explore on my own</button>
-            </div>
-            <div class="faint" style="font-size:12px;margin-top:10px">In a real plant the investigation runs automatically when the record closes. Here you can watch it happen.</div>
-            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)">Front-end prototype: data and agent reasoning are simulated. <a href="#" id="tourAbout" style="color:var(--acc);font-weight:600;text-decoration:none">What's real and how it would be built →</a></div>
+        <div class="tour" id="tour"><div class="intro">
+          <div class="ibrand"><div class="logo"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:17px;height:17px"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div><b>BatchLens</b><span class="ipill">Prototype · synthetic data</span></div>
+          <div class="ey">For QA teams in pharma manufacturing</div>
+          <h1>Review 4 problems,<br>not 42 lines.</h1>
+          <p class="isub">Before a batch of tablets can ship, a QA reviewer reads every line of its batch record, then checks calibration, lab, training and SOP systems one by one to explain anything odd. It takes hours per batch, and a problem's effect on <i>other</i> batches is easy to miss.</p>
+
+          <div class="ithree">
+            <div><span class="n">1</span><b>Flags only what broke</b><p>Every entry is checked against the recipe's limits. The 38 that pass are cleared; the 4 that don't come to you.</p></div>
+            <div><span class="n">2</span><b>Explains why</b><p>An agent follows links between plant records (machine, sensor, calibration, material, training) and shows its evidence.</p></div>
+            <div><span class="n">3</span><b>Finds the knock-on</b><p>It lists every other batch hit by the same cause, even ones already shipped. You decide and sign.</p></div>
           </div>
-        </div>
+
+          <div class="ichain">
+            <span class="ck r">Reading 68 °C<em>limit 65</em></span><i>→</i>
+            <span class="ck">Dryer FBD-02</span><i>→</i>
+            <span class="ck">Sensor TT-204</span><i>→</i>
+            <span class="ck r">Calibration<em>6 days overdue</em></span><i>→</i>
+            <span class="ck p">3 batches hit<em>1 already shipped</em></span>
+          </div>
+          <div class="icap">The example you'll walk through in the demo</div>
+
+          <div class="istats">
+            <div><b>42 → 4</b><span>entries a reviewer reads</span></div>
+            <div><b>3.5 h → &lt;1 h</b><span>review time per batch*</span></div>
+            <div><b>0 → 3</b><span>other batches caught at review</span></div>
+          </div>
+
+          <div class="iact">
+            <button class="btn pri big" id="tourGo">Start the 2-minute guided demo →</button>
+            <button class="btn big" id="tourSkip">Explore on my own</button>
+            <a href="#" id="tourAbout">What's real vs simulated</a>
+          </div>
+          <div class="ifoot">*Illustrative. You'll play a QA reviewer for one tablet batch. In a real plant the investigation runs automatically when the record closes; here you watch it happen. Built by Viraj Sangale.</div>
+        </div></div>
       </section>
 
       <!-- RECORD -->
