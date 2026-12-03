@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" id="vp" content="width=device-width, initial-scale=1">
+<script>
+/* Phones get a landing card; "Open the demo anyway" (?full=1) renders the workspace at laptop width instead. */
+(function(){try{
+  if(/[?&]full=1/.test(location.search))sessionStorage.setItem('blFull','1');
+  if(sessionStorage.getItem('blFull')==='1')document.getElementById('vp').setAttribute('content','width=1280');
+}catch(e){}})();
+</script>
 <title>BatchLens · Batch release workspace</title>
 <meta name="description" content="Review-by-exception batch release for pharma QA. An agent traces each exception through equipment, calibration, lots, training and SOPs, and finds every other batch it affects. Prototype by Viraj Sangale.">
 <meta property="og:title" content="BatchLens: review-by-exception batch release">
@@ -613,8 +620,10 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
   <div class="lg"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:22px;height:22px"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div>
   <h1>BatchLens: review-by-exception batch release</h1>
   <p>A QA workspace for pharma plants. It shows reviewers only the entries that broke a rule, traces each one through equipment, calibration, material lots, training and SOPs, and finds every other batch it affects.</p>
-  <div class="note">This is a desktop workspace with three panes. Please open it on a laptop for the full 2-minute demo.</div>
-  <a class="btn pri" href="PRD.html">Read the product doc (PRD)</a>
+  <div class="note">This is a desktop workspace with three panes. It works best on a laptop, but you can open it here too.</div>
+  <a class="btn pri" href="?full=1">Open the demo anyway →</a>
+  <p style="font-size:12.5px;margin:6px 0 0;text-align:center">Shows the desktop layout. Pinch to zoom.</p>
+  <a class="btn" href="PRD.html">Read the product doc (PRD)</a>
   <a class="btn" href="https://github.com/virajsangale10/batchlens">View the code on GitHub</a>
   <p style="font-size:12.5px;margin-top:22px">Prototype by Viraj Sangale. All data is synthetic.</p>
 </div>
