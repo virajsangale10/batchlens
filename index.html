@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" id="vp" content="width=device-width, initial-scale=1">
 <script>
-/* Phones get a landing card; "Open the demo anyway" (?full=1) renders the workspace at laptop width instead. */
+/* Phones get a landing card; "Open the demo" (?full=1) renders the workspace at laptop width instead. */
 (function(){try{
   if(/[?&]full=1/.test(location.search))sessionStorage.setItem('blFull','1');
   if(sessionStorage.getItem('blFull')==='1'){
@@ -438,7 +438,7 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
 .about a{color:var(--acc);font-weight:600;text-decoration:none}
 .mob{display:none}
 /* Under 980px (real phone widths) show a landing card. Chrome's "Desktop site" lays out at 980px, so it skips this;
-   html.full is set by "Open the demo anyway" and also skips it. */
+   html.full is set by "Open the demo" and also skips it. */
 @media (max-width:979.98px){
   html:not(.full) .app,html:not(.full) .foot,html:not(.full) .toasts{display:none!important}
   html:not(.full) body{overflow:auto}
@@ -626,7 +626,7 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
   <h1>BatchLens: review-by-exception batch release</h1>
   <p>A QA workspace for pharma plants. It shows reviewers only the entries that broke a rule, traces each one through equipment, calibration, material lots, training and SOPs, and finds every other batch it affects.</p>
   <div class="note">This is a desktop workspace with three panes. It works best on a laptop, but you can open it here too.</div>
-  <a class="btn pri" href="?full=1">Open the demo anyway →</a>
+  <a class="btn pri" href="?full=1">Open the demo →</a>
   <p style="font-size:12.5px;margin:6px 0 0;text-align:center">Shows the desktop layout. Pinch to zoom.</p>
   <a class="btn" href="PRD.html">Read the product doc (PRD)</a>
   <a class="btn" href="https://github.com/virajsangale10/batchlens">View the code on GitHub</a>
