@@ -2,21 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" id="vp" content="width=device-width, initial-scale=1">
-<script>
-/* Phones get a landing card; "Open the demo" (?full=1) renders the workspace at laptop width instead. */
-(function(){try{
-  if(/[?&]full=1/.test(location.search))sessionStorage.setItem('blFull','1');
-  if(sessionStorage.getItem('blFull')==='1'){
-    document.documentElement.classList.add('full');
-    document.getElementById('vp').setAttribute('content','width=1280');
-  }
-}catch(e){}})();
-</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BatchLens · Batch release workspace</title>
-<meta name="description" content="Review-by-exception batch release for pharma QA. An agent traces each exception through equipment, calibration, lots, training and SOPs, and finds every other batch it affects. Prototype by Viraj Sangale.">
+<meta name="description" content="Review-by-exception batch release for pharma QA. Rules check every entry, group what they flag by cause, and find the other batches with the same cause. Prototype by Viraj Sangale.">
 <meta property="og:title" content="BatchLens: review-by-exception batch release">
-<meta property="og:description" content="Show QA only what broke, explain why, and find every other batch it touched. Clickable prototype with synthetic data.">
+<meta property="og:description" content="Shows QA what broke a rule, grouped by cause, and which other batches share it. Clickable prototype with made-up data, no AI.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233352ff'/%3E%3Ccircle cx='14' cy='14' r='7' fill='none' stroke='white' stroke-width='2.6'/%3E%3Cpath d='M19 19l6 6' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -271,7 +261,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .ta:focus,.inp:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-50)}
 .ta:disabled{background:var(--sunk);color:var(--ink2)}
 .inp{width:100%;height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;background:#fff}
-.signbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 18px;display:flex;align-items:center;gap:10px}
+.signbar{position:sticky;bottom:0;z-index:2;background:#fff;border-top:1px solid var(--line);padding:12px 18px;display:flex;align-items:center;gap:10px}
 .signed{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;background:var(--grn-50);border:1px solid var(--grn-100);font-size:12.5px;color:var(--grn)}
 .skel{padding:18px}
 .skel .l{height:10px;border-radius:5px;background:linear-gradient(90deg,#f0f1f3,#f7f8f9,#f0f1f3);background-size:200% 100%;animation:sh 1.6s linear infinite;margin:10px 0}
@@ -408,10 +398,10 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
 .ck.r{border-color:#fda29b;background:var(--red-50)}.ck.r em{color:var(--red)}
 .ck.p{border-color:#d9d6fe;background:var(--pur-50)}.ck.p em{color:var(--pur)}
 .icap{font-size:11.5px;color:var(--faint);margin:6px 2px 0}
-.istats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+.istats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
 .istats div{border-left:3px solid var(--acc);padding:2px 0 2px 12px}
 .istats b{display:block;font-size:22px;letter-spacing:-.6px}
-.istats span{font-size:12.5px;color:var(--muted)}
+.istats div>span{font-size:12.5px;color:var(--muted)}.istats div>span span{font-size:inherit}
 .iact{display:flex;align-items:center;gap:10px;margin-top:28px;flex-wrap:wrap}
 .btn.big{height:42px;padding:0 18px;font-size:14px;border-radius:10px}
 .iact a{margin-left:8px;color:var(--acc);font-weight:600;font-size:13px;text-decoration:none}
@@ -426,7 +416,7 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
 .tsteps div{display:flex;gap:10px;align-items:flex-start;font-size:13px}
 .tsteps b{flex:none;width:22px;height:22px;border-radius:7px;background:var(--acc-50);color:var(--acc);display:grid;place-items:center;font-size:11.5px}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:13px;align-items:center}
-.foot{position:fixed;right:14px;bottom:10px;font-size:11px;color:var(--faint);z-index:1}
+.foot{position:fixed;left:210px;bottom:4px;font-size:11px;color:var(--faint);z-index:1}
 
 .about .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}
 .about .bx{border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:12.8px}
@@ -437,22 +427,34 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
 .about .stack{font-size:12.8px;color:var(--ink2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--sunk)}
 .about a{color:var(--acc);font-weight:600;text-decoration:none}
 .mob{display:none}
-/* Under 980px (real phone widths) show a landing card. Chrome's "Desktop site" lays out at 980px, so it skips this;
-   html.full is set by "Open the demo" and also skips it. */
-@media (max-width:979.98px){
-  html:not(.full) .app,html:not(.full) .foot,html:not(.full) .toasts{display:none!important}
-  html:not(.full) body{overflow:auto}
-  html:not(.full) .mob{display:block;max-width:460px;margin:0 auto;padding:40px 22px}
-  .mob .lg{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#5b74ff,#3352ff);display:grid;place-items:center;margin-bottom:18px}
-  .mob h1{font-size:24px;letter-spacing:-.5px;margin:0 0 8px;line-height:1.25}
-  .mob p{color:var(--muted);font-size:15px;margin:0 0 14px}
-  .mob .note{background:var(--amb-50);border:1px solid var(--amb-100);color:var(--amb);border-radius:10px;padding:10px 12px;font-size:13.5px;margin:18px 0}
-  .mob a.btn{display:flex;justify-content:center;height:44px;margin-top:10px;text-decoration:none;color:var(--ink);font-size:14px}
-  .mob a.btn.pri{color:#fff}
-}
 .ws{grid-template-columns:280px minmax(0,1fr) 380px}
 @media (max-width:1400px){.ws{grid-template-columns:260px minmax(0,1fr) 350px}.stepper .st span{display:none}.app{grid-template-columns:196px 1fr}}
 @media (max-width:1250px){.crumbs{display:none}}
+.steps-note{padding:9px 14px;font-size:12px;color:var(--amb);background:var(--amb-50);border-bottom:1px solid var(--amb-100)}
+.refs{font-size:12px;color:var(--muted);margin-top:4px}
+@media (max-width:979.98px){
+  html,body{height:auto}body{overflow:auto;font-size:15px}
+  .app{display:block;height:auto}
+  .side{position:fixed!important;left:0;right:0;bottom:0;top:auto;height:60px!important;width:auto!important;z-index:30;display:flex!important;flex-direction:row!important;overflow-x:auto;padding:6px!important;gap:4px}
+  .side .brand,.side .grp,.side .sp,.side .helpbox,.side .kb{display:none!important}
+  .side button{flex:none;width:auto!important;min-height:46px;white-space:nowrap;font-size:13px;padding:0 12px!important}
+  .main{height:auto;padding-bottom:76px}
+  .top{height:auto;flex-wrap:wrap;gap:8px;padding:10px 14px}.top .avatar{display:none}.top .ibtn{min-height:40px}
+  .bhead{flex-wrap:wrap;gap:10px;padding:12px 14px;position:sticky;top:0;z-index:20}.stepper{display:none}.bhead #cta{width:100%;min-height:46px;justify-content:center}
+  .content{position:static}.view{height:auto}
+  .ws{display:block;height:auto}.col{overflow:visible;border:0!important}.colh{position:static}
+  .gwrap{overflow-x:auto}.gwrap svg{min-width:640px}
+  .facts{grid-template-columns:1fr}.facts>div{border-right:0;border-bottom:1px solid var(--line)}
+  .signbar{bottom:60px}kbd{display:none}
+  .signbar .btn,.modal .btn,.seg button{min-height:46px}
+  .modal{max-height:88vh;overflow:auto}
+  .tour{padding:20px 16px 40px;z-index:50}.intro h1{font-size:34px!important}
+  .ithree,.istats,.roi,.flow{grid-template-columns:minmax(0,1fr)}.imp{grid-template-columns:1fr 1fr}
+  .iact{flex-direction:column;align-items:stretch!important}.iact .btn{min-height:48px;justify-content:center}
+  .pad{padding:16px 14px!important}.card{overflow-x:auto}
+  .tip{width:calc(100vw - 24px);max-width:340px}.xh{flex-wrap:wrap}
+  .ph{flex-wrap:wrap}.foot{position:static;padding:12px 14px 80px}
+}
 </style>
 </head>
 <body>
@@ -475,7 +477,7 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
   <div class="main">
     <div class="top">
       <div class="crumbs">Plant 2 <i>/</i> OSD Block B <i>/</i> Batch release <i>/</i> <b class="mono" style="font-size:12.5px">MF-24117</b></div>
-      <span class="syncchip" title="Connected: eBMR (batch records), LIMS (lab), CMMS (maintenance and calibration), ERP (materials), LMS (training), DMS (SOPs). Synced 2 min ago.">6 plant systems connected</span>
+      <span class="syncchip" title="A real version would read from the batch record, lab, maintenance, materials, training and SOP systems. This demo uses made-up data.">Made-up plant data</span>
       <button class="ibtn acc" id="howBtn"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>How to use</button>
       <button class="ibtn" id="aboutBtn" title="What's real and what's simulated">About</button>
       <button class="ibtn" id="resetBtn" title="Restart the demo from the beginning"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Restart</button>
@@ -495,10 +497,10 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
         <div class="ws">
           <div class="col q">
             <div class="colh"><div class="t">Exceptions <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:500">sorted by risk</span></div>
-              <div class="sum"><div><b class="num">42</b><span>entries checked</span></div><div><b class="num" style="color:var(--red)">4</b><span>need review</span></div><div><b class="num" style="color:var(--grn)">38</b><span>passed</span></div></div>
+              <div class="sum"><div><b class="num">42</b><span>lines checked</span></div><div><b class="num n-flag" style="color:var(--red)"></b><span>flagged</span></div><div><b class="num n-pass" style="color:var(--grn)"></b><span>passed</span></div></div>
             </div>
             <div class="qlist" id="qlist"></div>
-            <div class="passed" id="passedLink"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px;color:var(--grn)"><path d="M20 6L9 17l-5-5"/></svg><span><b>38 entries passed</b> automatic checks against the master batch record. View all</span></div>
+            <div class="passed" id="passedLink"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px;color:var(--grn)"><path d="M20 6L9 17l-5-5"/></svg><span><b><span class="n-pass"></span> lines passed</b> every rule. View all</span></div>
           </div>
           <div class="col c" id="center"></div>
           <div class="col r" id="right"></div>
@@ -506,13 +508,13 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
         <div class="tour" id="tour"><div class="intro">
           <div class="ibrand"><div class="logo"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:17px;height:17px"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div><b>BatchLens</b><span class="ipill">Prototype · synthetic data</span></div>
           <div class="ey">For QA teams in pharma manufacturing</div>
-          <h1>Review 4 problems,<br>not 42 lines.</h1>
-          <p class="isub">Before a batch of tablets can ship, a QA reviewer reads every line of its batch record, then checks calibration, lab, training and SOP systems one by one to explain anything odd. It takes hours per batch, and a problem's effect on <i>other</i> batches is easy to miss.</p>
+          <h1>Review <span class="n-prob">4</span> problems,<br>not 42 lines.</h1>
+          <p class="isub">Before a batch of tablets can ship, a QA reviewer reads every line of its batch record, then checks calibration, lab, training and SOP systems one by one to explain anything odd. That is slow, and a problem's effect on <i>other</i> batches is easy to miss.</p>
 
           <div class="ithree">
-            <div><span class="n">1</span><b>Flags only what broke</b><p>Every entry is checked against the recipe's limits. The 38 that pass are cleared; the 4 that don't come to you.</p></div>
-            <div><span class="n">2</span><b>Explains why</b><p>An agent follows links between plant records (machine, sensor, calibration, material, training) and shows its evidence.</p></div>
-            <div><span class="n">3</span><b>Finds the knock-on</b><p>It lists every other batch hit by the same cause, even ones already shipped. You decide and sign.</p></div>
+            <div><span class="n">1</span><b>Flags only what broke</b><p>Rules check all 42 lines in your browser. <span class="n-flag"></span> lines break a rule, and they come down to <span class="n-prob">4</span> causes.</p></div>
+            <div><span class="n">2</span><b>Explains why</b><p>Each problem is traced through linked records: machine, sensor, calibration, material, training. No AI: the write-ups were prepared for this demo.</p></div>
+            <div><span class="n">3</span><b>Finds the knock-on</b><p>It lists the other batches with the same cause, even one already shipped. You decide and sign.</p></div>
           </div>
 
           <div class="ichain">
@@ -525,9 +527,8 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
           <div class="icap">The example you'll walk through in the demo</div>
 
           <div class="istats">
-            <div><b>42 → 4</b><span>entries a reviewer reads</span></div>
-            <div><b>3.5 h → &lt;1 h</b><span>review time per batch*</span></div>
-            <div><b>0 → 3</b><span>other batches caught at review</span></div>
+            <div><b>42 → <span class="n-prob">4</span></b><span>problems to judge (<span class="n-flag"></span> flagged lines, grouped by cause)</span></div>
+            <div><b><span class="n-batch">3</span></b><span>other batches with the same causes, one already shipped</span></div>
           </div>
 
           <div class="iact">
@@ -535,7 +536,7 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
             <button class="btn big" id="tourSkip">Explore on my own</button>
             <a href="#" id="tourAbout">What's real vs simulated</a>
           </div>
-          <div class="ifoot">*Illustrative. You'll play a QA reviewer for one tablet batch. In a real plant the investigation runs automatically when the record closes; here you watch it happen. Built by Viraj Sangale.</div>
+          <div class="ifoot">Product and design by Viraj Sangale, code written with Claude Code. Made-up plant data, and no QA reviewer has tested it yet. You play a reviewer for one tablet batch.<br><a href="https://virajsangale10.github.io/feedback/?p=batchlens" target="_blank" rel="noreferrer" style="color:var(--acc);font-weight:600">Work in pharma quality? Tell me what is wrong or missing</a></div>
         </div></div>
       </section>
 
@@ -559,7 +560,7 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
       <!-- ROI -->
       <section class="view" id="v-roi"><div class="pad">
         <h2 class="h1">Business case</h2>
-        <p class="lead">Edit the baseline live with the customer during discovery. Defaults are illustrative for a mid-size oral solid dosage site.</p>
+        <p class="lead">A calculator, not a result. Every default is my assumption for a mid-size tablet site, so change them to your own.</p>
         <div class="roi">
           <div class="card"><div class="ch"><h3>Baseline</h3><button class="btn sm" id="roiReset" style="margin-left:auto">Reset</button></div><div id="roiIn"></div></div>
           <div>
@@ -577,7 +578,7 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
       <!-- PROCESS -->
       <section class="view" id="v-process"><div class="pad">
         <h2 class="h1">Process and data model</h2>
-        <p class="lead">What changes for the QA team, and the plant data model the agent reasons over.</p>
+        <p class="lead">What could change for the QA team (my estimates, not measured), and the plant data model behind the rules.</p>
         <div class="flow">
           <div class="card"><div class="ch"><h3>As-is</h3><span class="muted" style="font-size:12px">about 6 days to release</span></div><ol class="fs as">
             <li><span class="nb">1</span><span class="tx">Production closes batch record</span><span class="tm">Day 0</span></li>
@@ -589,7 +590,7 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
           <div class="card"><div class="ch"><h3>To-be with BatchLens</h3><span class="muted" style="font-size:12px">2 to 3 days to release</span></div><ol class="fs tb">
             <li><span class="nb">1</span><span class="tx">Production closes batch record</span><span class="tm">Day 0</span></li>
             <li><span class="nb">2</span><span class="tx">Deterministic checks against master record; only exceptions surface</span><span class="tm">seconds</span></li>
-            <li><span class="nb">3</span><span class="tx">Agent investigates each exception across 6 systems</span><span class="tm">seconds</span></li>
+            <li><span class="nb">3</span><span class="tx">Each cause traced through its linked records (planned; prepared in this demo)</span><span class="tm">seconds</span></li>
             <li><span class="nb">4</span><span class="tx">Other batches sharing the root cause listed with actions</span><span class="tm">seconds</span></li>
             <li><span class="nb">5</span><span class="tx">Reviewer checks evidence, edits drafts, e-signs</span><span class="tm">45 min</span></li>
             <li><span class="nb">6</span><span class="tx">Batch released or held, audit trail complete</span><span class="tm">Day 2 to 3</span></li></ol></div>
@@ -607,7 +608,7 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
       <!-- AUDIT -->
       <section class="view" id="v-audit"><div class="pad">
         <h2 class="h1">Audit trail</h2>
-        <p class="lead">Append-only and hash-chained: each event's hash includes the previous one, so any edit to history breaks the chain.</p>
+        <p class="lead">Each event's SHA-256 hash includes the one before it, so editing an old event breaks the chain. Try it. This demo keeps the log in your browser only.</p>
         <div class="card">
           <div class="toolbar" id="auditChips"></div>
           <table><thead><tr><th style="width:150px">Time</th><th style="width:200px">Actor</th><th style="width:220px">Action</th><th>Detail</th><th style="width:90px">Hash</th></tr></thead><tbody id="auditBody"></tbody></table>
@@ -621,44 +622,40 @@ tr.exr{cursor:pointer}tr.exr td{background:#fffbfa}tr.exr:hover td{background:va
 <div class="toasts" id="toasts"></div>
 <div class="foot">Prototype by Viraj Sangale · synthetic data · <a href="#" id="footAbout" style="color:inherit">about this prototype</a> · <a href="https://github.com/virajsangale10/batchlens" target="_blank" rel="noopener" style="color:inherit">GitHub</a></div>
 
-<div class="mob">
-  <div class="lg"><svg class="i" viewBox="0 0 24 24" style="color:#fff;width:22px;height:22px"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div>
-  <h1>BatchLens: review-by-exception batch release</h1>
-  <p>A QA workspace for pharma plants. It shows reviewers only the entries that broke a rule, traces each one through equipment, calibration, material lots, training and SOPs, and finds every other batch it affects.</p>
-  <div class="note">This is a desktop workspace with three panes. It works best on a laptop, but you can open it here too.</div>
-  <a class="btn pri" href="?full=1">Open the demo →</a>
-  <p style="font-size:12.5px;margin:6px 0 0;text-align:center">Shows the desktop layout. Pinch to zoom.</p>
-  <a class="btn" href="PRD.html">Read the product doc (PRD)</a>
-  <a class="btn" href="https://github.com/virajsangale10/batchlens">View the code on GitHub</a>
-  <p style="font-size:12.5px;margin-top:22px">Prototype by Viraj Sangale. All data is synthetic.</p>
-</div>
-
+<script src="rules.js"></script>
 <script>
 /* ================= DATA ================= */
 const OPS={OP102:"A. Kulkarni",OP109:"R. Shah",OP114:"S. Patil",OP118:"M. Deshmukh",OP121:"K. Iyer"};
 const STEPS=[["1","Dispensing","Booth D-2"],["2","Wet granulation","RMG-01"],["3","Drying","FBD-02"],["4","Sizing and blending","BLD-03"],["5","Compression","CMP-02"],["6","Film coating","CTG-01"],["7","Yield and reconciliation",""]];
 const E=[
 ["1.1","Line clearance","Done","Done","OP102","OP109"],["1.2","Balance BAL-07 daily check","Pass","Pass","OP102","OP109"],
-["1.3","Metformin HCl API lot","L-7781","Approved, within retest date","OP102","OP109","EX1"],["1.4","API dispensed weight","250.04 kg","250.00 ± 0.25 kg","OP102","OP109"],
-["1.5","MCC PH-101 dispensed weight","31.20 kg","31.20 ± 0.05 kg","OP102","","EX2"],["1.6","Povidone K30 dispensed weight","8.51 kg","8.50 ± 0.03 kg","OP102","OP109"],
+["1.3","Metformin HCl API lot","L-7781","Approved, within retest date","OP102","OP109"],["1.4","API dispensed weight","250.04 kg","250.00 ± 0.25 kg","OP102","OP109"],
+["1.5","MCC PH-101 dispensed weight","31.20 kg","31.20 ± 0.05 kg","OP102",""],["1.6","Povidone K30 dispensed weight","8.51 kg","8.50 ± 0.03 kg","OP102","OP109"],
 ["1.7","Magnesium stearate dispensed weight","2.50 kg","2.50 ± 0.01 kg","OP102","OP109"],
 ["2.1","Dry mix time","5 min","5 ± 0.5 min","OP114","OP121"],["2.2","Binder addition time","4 min","3 to 5 min","OP114","OP121"],["2.3","Impeller speed","150 rpm","140 to 160 rpm","OP114","OP121"],
 ["2.4","Chopper speed","1500 rpm","1400 to 1600 rpm","OP114","OP121"],["2.5","Kneading time","2 min","2 ± 0.5 min","OP114","OP121"],["2.6","End-point ammeter reading","18 A","16 to 20 A","OP114","OP121"],["2.7","Wet granule appearance","Complies","Uniform, no lumps","OP114","OP121"],
-["3.1","Inlet air temperature (t = 0)","60 °C","55 to 65 °C","OP114","OP121"],["3.2","Inlet air temperature (t = 20 min)","68 °C","55 to 65 °C","OP114","OP121","EX3"],
+["3.1","Inlet air temperature (t = 0)","60 °C","55 to 65 °C","OP114","OP121"],["3.2","Inlet air temperature (t = 20 min)","68 °C","55 to 65 °C","OP114","OP121"],
 ["3.3","Outlet air temperature","42 °C","38 to 45 °C","OP114","OP121"],["3.4","Drying time","45 min","40 to 60 min","OP114","OP121"],["3.5","Loss on drying (LOD)","1.8 %","≤ 2.0 %","OP114","OP121"],
 ["4.1","Sifting screen","#20","#20","OP121","OP114"],["4.2","Pre-lubrication blend time","10 min","10 ± 1 min","OP121","OP114"],["4.3","Lubrication blend time","3 min","3 ± 0.5 min","OP121","OP114"],
 ["4.4","Blend uniformity (RSD)","2.1 %","≤ 5.0 %","OP121","OP114"],["4.5","Bulk density","0.52 g/mL","0.45 to 0.60 g/mL","OP121","OP114"],
 ["5.1","Machine set-up verified","Done","Done","OP118","OP121"],["5.2","Average tablet weight","600.4 mg","600 ± 18 mg","OP118","OP121"],["5.3","Thickness","5.6 mm","5.4 to 5.8 mm","OP118","OP121"],
-["5.4","Hardness","14 kP","10 to 18 kP","OP118","OP121","EX4"],["5.5","Friability","0.3 %","≤ 1.0 %","OP118","OP121"],["5.6","Disintegration time","6 min","≤ 15 min","OP118","OP121"],
+["5.4","Hardness","14 kP","10 to 18 kP","OP118","OP121"],["5.5","Friability","0.3 %","≤ 1.0 %","OP118","OP121"],["5.6","Disintegration time","6 min","≤ 15 min","OP118","OP121"],
 ["5.7","In-process check frequency","Every 30 min","Every 30 min","OP118","OP121"],["5.8","Tablets compressed","498,200","Record","OP118","OP121"],
 ["6.1","Pan speed","6 rpm","4 to 8 rpm","OP121","OP114"],["6.2","Inlet air temperature","58 °C","50 to 65 °C","OP121","OP114"],["6.3","Spray rate","120 g/min","100 to 140 g/min","OP121","OP114"],
 ["6.4","Coating suspension solids","12 %","11 to 13 %","OP121","OP114"],["6.5","Weight gain","3.1 %","2.5 to 3.5 %","OP121","OP114"],["6.6","Appearance","Complies","White, smooth, no defects","OP121","OP114"],
 ["7.1","Theoretical yield","500,000 tablets","Record","OP121","OP114"],["7.2","Actual yield","492,800 (98.6 %)","≥ 97.0 %","OP121","OP114"],["7.3","Rejects reconciled","Yes","Yes","OP121","OP114"],["7.4","Post-batch line clearance","Done","Done","OP121","OP114"]];
 
+/* The rules decide what is flagged. EX below only holds the write-up for each cause. */
+const FLAGS=BatchRules.checkBatch(E),PROBLEMS=BatchRules.groupByCause(FLAGS);
+const CAUSE={EX3:"instrument:TT-204",EX1:"lot:L-7781",EX4:"training:OP118:SOP-CMP-014",EX2:"verifier:1.5"};
+const refsOf=k=>(PROBLEMS.find(p=>p.cause===CAUSE[k])||{refs:[]}).refs;
+const keyOf=ref=>{const f=FLAGS.find(f=>f.ref===ref);return f?Object.keys(CAUSE).find(k=>CAUSE[k]===f.cause):undefined};
+const FLAGGED=new Set(FLAGS.map(f=>f.ref));
+E.forEach(row=>{if(FLAGGED.has(row[0]))row[6]=keyOf(row[0])});
 const BATCHES={"MF-24112":"Released 24 Nov","MF-24115":"In QA review","MF-24117":"This batch","MF-24120":"Granulation in progress"};
 // node: [x,y,title,sub,kind,type,source,{details}]
 const EX={
-EX3:{entry:"3.2",step:"Drying · FBD-02",title:"Inlet air temperature out of range",sev:"major",conf:.78,
+EX3:{entry:"3.2",step:"Drying · FBD-02",title:"Dryer probe used past its calibration date",sev:"major",
  fact:["68 °C","55 to 65 °C","+3 °C above limit"],range:[55,65,68,45,75,"°C"],
  nodes:{
   e:[10,127,"Entry 3.2","Inlet air 68 °C","issue","ENTRY","eBMR",{Recorded:"68 °C at 09:52",Limit:"55 to 65 °C",Operator:"S. Patil"}],
@@ -675,14 +672,14 @@ EX3:{entry:"3.2",step:"Drying · FBD-02",title:"Inlet air temperature out of ran
   ["get_entry","MF-24117, 3.2","eBMR","Inlet air 68 °C against 55 to 65 °C. 3 °C above upper limit.",["e"]],
   ["get_equipment","entry 3.2","CMMS","Recorded on FBD-02, fluid bed dryer in Granulation suite 2.",["eq"]],
   ["get_instruments","FBD-02","CMMS","Inlet reading comes from TT-204. Calibration was due 20 Nov, batch ran 26 Nov: overdue by 6 days.",["tt4","cal"]],
-  ["get_reading","FBD-02, TT-205","CMMS","Outlet probe TT-205 is in calibration and read 42 °C, normal. A true 68 °C inlet would usually push outlet above 45 °C.",["tt5"]],
+  ["get_reading","FBD-02, TT-205","CMMS","Outlet probe TT-205 is in calibration and read 42 °C, normal. That suggests the inlet reading may be wrong, but only a calibration check can confirm it.",["tt5"]],
   ["get_entry","MF-24117, 3.5","eBMR","LOD 1.8 % against ≤ 2.0 %. No sign of over-drying.",["lod"]],
   ["find_batches","equipment=FBD-02, since=20 Nov","eBMR","3 batches ran on FBD-02 while TT-204 was out of calibration, one already released.",["b1","b2","b3"]]],
- rc:"Probe TT-204 likely drifted after its calibration lapsed. The real inlet temperature was probably within range.",
+ rc:"Probe TT-204 was used 6 days after its calibration ran out, so neither inlet reading (3.1 and 3.2) can be trusted. The probe may have drifted.",
  ev:[["TT-204 calibration overdue by 6 days when used","cal"],["Calibrated outlet probe read normal","tt5"],["LOD within limit, granules not over-dried","lod"]],
  blast:[["MF-24112","Assess","Released. Review drying data and inform QA Head"],["MF-24115","Hold","Hold until TT-204 as-found result is known"],["MF-24117","Hold","Release only if as-found calibration confirms drift"]],
  capa:["As-found calibration of TT-204 today; replace if out of tolerance.","Re-assess MF-24112, MF-24115 and MF-24117 against the as-found result.","Block equipment in the eBMR when a linked GMP-critical instrument is past calibration due date."]},
-EX1:{entry:"1.3",step:"Dispensing · Booth D-2",title:"API lot used after its retest date",sev:"major",conf:.92,
+EX1:{entry:"1.3",step:"Dispensing · Booth D-2",title:"API lot used after its retest date",sev:"major",
  fact:["Used 26 Nov","Retest by 25 Nov","1 day past retest"],
  nodes:{
   e:[10,127,"Entry 1.3","API lot L-7781","issue","ENTRY","eBMR",{Dispensed:"26 Nov, 08:20",Quantity:"250.04 kg",Operator:"A. Kulkarni"}],
@@ -702,14 +699,14 @@ EX1:{entry:"1.3",step:"Dispensing · Booth D-2",title:"API lot used after its re
  ev:[["Retest date 25 Nov, used 26 Nov","coa"],["Retest sample exists, result pending","rt"],["ERP still showed Approved on the day","lot"]],
  blast:[["MF-24120","Hold","In process now. Stop at next step until retest passes"],["MF-24117","Hold","Release only after retest result is within spec"]],
  capa:["Expedite retest of L-7781; quarantine the remaining 98 kg.","If retest passes, document impact assessment for MF-24117 and MF-24120.","Hard stop in dispensing for lots past retest date; ERP status changes automatically on that date."]},
-EX2:{entry:"1.5",step:"Dispensing · Booth D-2",title:"Weighing not verified by a second person",sev:"minor",conf:.88,
+EX2:{entry:"1.5",step:"Dispensing · Booth D-2",title:"Weighing not verified by a second person",sev:"minor",
  fact:["Verifier: none","Second-person check","Signature missing"],
  nodes:{
   e:[10,127,"Entry 1.5","MCC 31.20 kg","issue","ENTRY","eBMR",{Recorded:"31.20 kg at 08:42","Recorded by":"A. Kulkarni","Verified by":"None"}],
   op:[190,35,"OP-102","A. Kulkarni","obj","OPERATOR","LMS",{Role:"Dispensing operator","SOP-DSP-003":"Trained, rev 4"}],
   sop:[190,220,"SOP-DSP-003","Dual verification","obj","SOP","DMS",{Revision:"4, effective Mar 2026",Rule:"Every weighing verified by a second person"}],
   prn:[400,35,"BAL-07 printout","31.20 kg at 08:42","ok","RAW DATA","eBMR",{Balance:"BAL-07",Printed:"08:42:17","Attached to record":"Yes"}],
-  oth:[400,220,"Other weighings","6 of 6 verified","ok","PATTERN","eBMR",{"By OP-102 in batch":"7 weighings",Verified:"6 of 7 (this one missing)"}],
+  oth:[400,220,"Other weighings","3 of 3 verified","ok","PATTERN","eBMR",{"By OP-102 in batch":"4 weighings",Verified:"3 of 4 (this one missing)"}],
   b:[600,127,"Impact","Isolated, no other batch","ok","RESULT","",{"Other batches":"None","Product impact":"None"}]},
  edges:[["e","op"],["e","sop"],["op","prn"],["op","oth"],["prn","b"],["oth","b"]],
  trace:[
@@ -717,12 +714,12 @@ EX2:{entry:"1.5",step:"Dispensing · Booth D-2",title:"Weighing not verified by 
   ["get_sop_rule","dispensing","DMS","SOP-DSP-003 rev 4 requires a second person to verify every weighing.",["sop"]],
   ["get_operator","OP-102","LMS","Recorded by A. Kulkarni, trained on the current revision.",["op"]],
   ["get_balance_log","BAL-07, 08:30 to 09:00","eBMR","Balance printout shows 31.20 kg at 08:42. Original data confirms the weight.",["prn"]],
-  ["find_entries","operator=OP-102","eBMR","All 6 other weighings by OP-102 in this batch were verified. No other batch affected.",["oth","b"]]],
+  ["find_entries","operator=OP-102","eBMR","The 3 other weighings by OP-102 in this batch were verified. No other batch affected.",["oth","b"]]],
  rc:"Isolated documentation miss. The weight itself is confirmed by the original balance printout.",
  ev:[["Balance printout matches the recorded weight","prn"],["Every other weighing in this batch was verified","oth"],["Operator is trained on the current SOP","op"]],
  blast:[],
  capa:["Supervisor verifies retrospectively against the BAL-07 printout, with a late-entry note.","Not required: isolated occurrence.","eBMR blocks step completion until the verifier signs."]},
-EX4:{entry:"5.4",step:"Compression · CMP-02",title:"Signer not trained on current SOP revision",sev:"minor",conf:.85,
+EX4:{entry:"5.4",step:"Compression · CMP-02",title:"Signer not trained on current SOP revision",sev:"minor",
  fact:["Trained: rev 5","Current: rev 6","Effective 15 Nov"],
  nodes:{
   e:[10,127,"Entry 5.4","Hardness 14 kP","issue","ENTRY","eBMR",{Recorded:"14 kP",Limit:"10 to 18 kP","Signed by":"M. Deshmukh"}],
@@ -733,7 +730,7 @@ EX4:{entry:"5.4",step:"Compression · CMP-02",title:"Signer not trained on curre
   b:[360,220,"MF-24115","3 entries by OP-118","batch","BATCH","eBMR",{Entries:"5.2, 5.4, 5.5",Status:"In QA review"}]},
  edges:[["e","op"],["op","tr"],["tr","sop"],["sop","chg"],["op","b"]],
  trace:[
-  ["get_entry","MF-24117, 5.4","eBMR","Hardness 14 kP is within limit. The question is who signed it.",["e"]],
+  ["get_entry","MF-24117, 5.4","eBMR","Hardness 14 kP is within limit. The question is who signed it. The same person signed 5.2 to 5.7.",["e"]],
   ["get_operator","OP-118","LMS","Signed by M. Deshmukh, compression operator.",["op"]],
   ["get_training","OP-118, SOP-CMP-014","LMS","Trained on rev 5 only. Rev 6 training was assigned 10 Nov and not completed.",["tr","sop"]],
   ["diff_sop","SOP-CMP-014 rev 5 → 6","DMS","Rev 6 only adds a photo of the tester screen. The test method did not change.",["chg"]],
@@ -743,7 +740,7 @@ EX4:{entry:"5.4",step:"Compression · CMP-02",title:"Signer not trained on curre
  blast:[["MF-24115","Assess","Attach this deviation; no product impact expected"]],
  capa:["OP-118 completes SOP-CMP-014 rev 6 training today.","Not required: no product impact.","eBMR checks signer training against the current SOP revision before accepting a signature."]}
 };
-const ORDER=["EX3","EX1","EX4","EX2"];
+const ORDER=["EX3","EX1","EX4","EX2"].filter(k=>refsOf(k).length);
 const SEVW={minor:1,major:2,critical:3};
 const ME={name:"Priya Nair",role:"QA Manager"};
 
@@ -756,9 +753,8 @@ fresh();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tnow=()=>{const d=new Date();return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short"})+" "+d.toLocaleTimeString("en-GB")};
-function hash(s){let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(16).padStart(8,"0")}
 function log(kind,actor,action,detail){const prev=S.audit[0]?S.audit[0].h:"genesis";const t=tnow();
-  S.audit.unshift({t,kind,actor,action,detail,h:hash(prev+t+actor+action+detail)});if(S.view==="audit")renderAudit()}
+  const ev={t,kind,actor,action,detail};ev.h=BatchRules.eventHash(prev,ev);S.audit.unshift(ev);if(S.view==="audit")renderAudit()}
 function toast(msg){const el=document.createElement("div");el.className="toast";el.innerHTML=`<span class="g">✓</span>${msg}`;$("toasts").appendChild(el);setTimeout(()=>el.remove(),2600)}
 const allDone=()=>ORDER.every(k=>S.done[k]);
 const allDisp=()=>ORDER.every(k=>S.disp[k]);
@@ -779,7 +775,7 @@ function renderHeader(){
   if(S.decision){c.innerHTML="View audit trail";c.onclick=()=>go("audit")}
   else if(anyRun()){c.innerHTML=`<span class="spin" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span>Investigating`;c.disabled=true}
   else if(!ORDER.some(k=>S.done[k])){c.innerHTML=`Investigate all 4 <kbd>⇧I</kbd>`;c.onclick=investigateAll}
-  else if(!allDone()){c.innerHTML=`Investigate remaining <kbd>⇧I</kbd>`;c.onclick=investigateAll}
+  else if(!allDone()){c.innerHTML=`Show all traces <kbd>⇧I</kbd>`;c.onclick=investigateAll}
   else if(!allDisp()){const n=ORDER.filter(k=>!S.disp[k]).length;c.innerHTML=`Review next · ${n} left <kbd>J</kbd>`;c.onclick=()=>{go("review");nextOpen()}}
   else{c.innerHTML=`Sign batch decision <kbd>D</kbd>`;c.onclick=openDecision}
   const left=ORDER.filter(k=>!S.disp[k]).length;$("railBadge").textContent=left;$("railBadge").style.display=left?"grid":"none";
@@ -796,17 +792,18 @@ function renderQueue(){
     if(d)state=`<span class="state ok">✓ Signed</span>`;
     else if(S.run[k])state=`<span class="state ready"><span class="spin"></span>Investigating</span>`;
     else if(S.done[k])state=`<span class="state ready">● Ready for review</span>`;
-    else state=`<span class="state">Not investigated</span>`;
+    else state=`<span class="state">Not traced yet</span>`;
     const pr=S.run[k]?`<div class="prog"><i style="width:${S.prog[k]/x.trace.length*100}%"></i></div>`:"";
-    const imp=S.done[k]?x.blast.filter(b=>b[0]!=="MF-24117").length:null;
+    const imp=S.done[k]?BatchRules.relatedBatches(CAUSE[k],"MF-24117").length:null;
     return `<div class="qi ${S.sel===k?"sel":""}" data-k="${k}">
-      <div class="r1"><span class="sev ${sev}">${sev}</span><span class="mono faint" style="font-size:11px">Entry ${x.entry}</span></div>
+      <div class="r1"><span class="sev ${sev}">${sev}</span><span class="mono faint" style="font-size:11px">${refsOf(k).length>1?refsOf(k).length+" lines":"Entry "+x.entry}</span></div>
       <div class="tt" style="margin-top:6px">${x.title}</div>
       <div class="meta">${x.step}</div>
       <div class="r3">${imp?`<span class="lnk" style="color:var(--pur)">+${imp} batch${imp>1?"es":""}</span>`:""}${state}</div>${pr}</div>`}).join("");
   document.querySelectorAll(".qi").forEach(el=>el.onclick=()=>select(el.dataset.k));
 }
-function select(k){S.sel=k;renderQueue();renderCenter();renderRight()}
+const narrow=()=>innerWidth<980;
+function select(k,quiet){S.sel=k;renderQueue();renderCenter();renderRight();if(narrow()&&!quiet&&$("tour").style.display==="none")$("center").scrollIntoView({block:"start"})}
 function nextOpen(){const k=ORDER.find(k=>!S.disp[k]);if(k)select(k)}
 
 /* ================= CENTER ================= */
@@ -824,7 +821,7 @@ function graph(x,lit){
 }
 function litSet(k){const x=EX[k],s=new Set();x.trace.slice(0,S.prog[k]).forEach(t=>t[4].forEach(n=>s.add(n)));return s}
 function traceLi(t,i){return `<li><span class="ic">${i+1}</span><div><div class="tl">${t[0]}<em>(${esc(t[1])})</em></div><div class="tx">${esc(t[3])}</div></div>
-  <div class="tm">${t[2]?`<span class="stag">${t[2]}</span>`:""}<span>${[142,88,231,117,96,184][i]} ms</span></div></li>`}
+  <div class="tm">${t[2]?`<span class="stag">${t[2]}</span>`:""}</div></li>`}
 function renderCenter(){
   const k=S.sel,x=EX[k];
   if(S.decision){renderFinal();return}
@@ -837,21 +834,21 @@ function renderCenter(){
   const started=S.prog[k]>0||S.run[k];
   const left=ORDER.filter(q=>!S.disp[q]).length;
   const [hcls,hic,htx]=S.disp[k]?["done","✓",left?`Signed. Press <b>J</b> or the blue button at the top for the next exception (${left} left).`:`All 4 signed. Use the blue button at the top to release or hold the batch.`]
-    :S.done[k]?["","→",`Read the likely cause on the right and check its evidence. Agree? Press <b>Sign deviation</b>. Disagree? Change the severity first.`]
-    :S.run[k]?["","…","The agent is following links between plant records. Each box that lights up is a record it checked."]
-    :["","→","Not investigated yet. Press <b>Investigate</b> to watch the agent trace this problem."];
+    :S.done[k]?["","→",`Read the likely cause ${narrow()?"below":"on the right"} and check its evidence. Agree? Press <b>Sign deviation</b>. Disagree? Change the severity first.`]
+    :S.run[k]?["","…","Playing the trace. Each box that lights up is a linked record."]
+    :["","→","Not traced yet. Press <b>Show the trace</b> to follow this problem to its cause."];
   const logOpen=S.run[k]||S.logOpen[k];
   $("center").innerHTML=`<div class="cwrap">
    <div class="hint ${hcls}" id="tHint"><span class="hi">${hic}</span><span>${htx}</span></div>
-   <div class="xh"><div style="flex:1"><div class="mono faint" style="font-size:11.5px">ENTRY ${x.entry} · ${x.step.toUpperCase()}</div><h2>${x.title}</h2></div>
-     ${S.done[k]?`<span class="chip c-grn" style="margin-top:4px">Investigated · ${x.trace.length} lookups</span>`:""}</div>
+   <div class="xh"><div style="flex:1"><div class="mono faint" style="font-size:11.5px">ENTRY ${x.entry} · ${x.step.toUpperCase()}</div><h2>${x.title}</h2><div class="refs">Lines flagged for this cause: ${refsOf(k).join(", ")}</div></div>
+     ${S.done[k]?`<span class="chip c-grn" style="margin-top:4px">Traced · ${x.trace.length} steps</span>`:""}</div>
    ${fh}
-   <div class="panel" id="tGraph"><div class="ph"><span class="t">How the agent traced it</span><span class="s">click a box to see its source record</span>
+   <div class="panel" id="tGraph"><div class="ph"><span class="t">How the cause was traced</span><span class="s">click a box to see its source record</span>
      <div class="legend"><span><i style="background:var(--red)"></i>Issue</span><span><i style="background:#12b76a"></i>Clears</span><span><i style="background:var(--acc)"></i>Context</span><span><i style="background:var(--pur)"></i>Batch</span></div></div>
      <div class="gwrap" id="gwrap">${graph(x,lit)}
-       ${started?"":`<div class="cta"><div class="box"><button class="btn pri" id="runOne">Investigate this exception <kbd>I</kbd></button><p>Queries eBMR, CMMS, LIMS, ERP, LMS and DMS. About 4 seconds.</p></div></div>`}
+       ${started?"":`<div class="cta"><div class="box"><button class="btn pri" id="runOne">Show the trace <kbd>I</kbd></button><p>The rules found this. The trace is a prepared example on made-up records, not AI.</p></div></div>`}
      </div></div>
-   <div class="panel" ${started?"":'style="display:none"'}><div class="ph logh ${logOpen?"open":""}" id="logH"><span class="t">Agent log</span><span class="s" id="tcount">${S.prog[k]} of ${x.trace.length} lookups across ${new Set(x.trace.map(t=>t[2])).size} systems</span><svg class="i chev" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg></div>
+   <div class="panel" ${started?"":'style="display:none"'}><div class="ph logh ${logOpen?"open":""}" id="logH"><span class="t">Trace steps</span><span class="s" id="tcount">${S.prog[k]} of ${x.trace.length} steps</span><svg class="i chev" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg></div>
      <ul class="trace" id="trace" ${logOpen?"":'style="display:none"'}>${x.trace.slice(0,S.prog[k]).map(traceLi).join("")}</ul>
      ${S.run[k]?`<div class="think" id="think" style="padding:0 14px 12px"><span class="spin"></span><span class="shim">Following the next link...</span></div>`:""}</div>
   </div>`;
@@ -880,7 +877,7 @@ document.addEventListener("click",()=>document.querySelector(".insp")?.remove())
 function investigate(k,quiet){
   if(S.run[k]||S.done[k])return;
   S.run[k]=true;S.prog[k]=0;
-  log("agent","BatchLens agent","Investigation started",`${EX[k].title} (entry ${EX[k].entry})`);
+  log("system","BatchLens","Trace started",`${EX[k].title} (entry ${EX[k].entry})`);
   if(S.sel===k){renderCenter();}
   renderQueue();renderHeader();
   const x=EX[k];
@@ -889,7 +886,7 @@ function investigate(k,quiet){
     S.prog[k]++;
     const i=S.prog[k]-1,t=x.trace[i];
     if(S.sel===k&&S.view==="review"&&$("trace")){
-      $("trace").insertAdjacentHTML("beforeend",traceLi(t,i));$("tcount").textContent=`${S.prog[k]} of ${x.trace.length} lookups`;
+      $("trace").insertAdjacentHTML("beforeend",traceLi(t,i));$("tcount").textContent=`${S.prog[k]} of ${x.trace.length} steps`;
       const lit=litSet(k);
       t[4].forEach(n=>{const g=document.querySelector(`#gsvg [data-n="${n}"]`);if(g){g.classList.add("lit","new")}});
       document.querySelectorAll("#gsvg .e").forEach(p=>{const[a,b]=p.dataset.e.split("|");if(lit.has(a)&&lit.has(b))p.classList.add("lit")});
@@ -899,7 +896,7 @@ function investigate(k,quiet){
     else{
       S.run[k]=false;S.done[k]=true;
       const n=x.blast.filter(b=>b[0]!=="MF-24117").length;
-      log("agent","BatchLens agent","Investigation complete",`${x.trace.length} lookups across ${new Set(x.trace.map(t=>t[2])).size} systems. Proposed ${x.sev}. ${n} other batch(es) affected`);
+      log("system","BatchLens","Trace complete",`${x.trace.length} prepared steps shown. Suggested ${x.sev}. ${n} other batch(es) affected`);
       if(S.sel===k){renderCenter();renderRight()}
       renderQueue();renderHeader();
       if(allDone()&&!quiet)toast("All 4 exceptions investigated. Review each and sign.");
@@ -928,13 +925,12 @@ function renderRight(){
   $("right").innerHTML=`
    <div class="colh"><div class="t">Your decision ${ro?'<span class="chip c-grn" style="margin-left:auto;text-transform:none;letter-spacing:0">Signed</span>':""}</div></div>
    <div class="rsec" id="tCause"><h4>Likely cause</h4><div class="rc">${esc(x.rc)}</div>
-     <div class="confrow"><span>Agent confidence</span><div class="meter"><i style="width:${x.conf*100}%"></i></div><b style="color:var(--ink)">${Math.round(x.conf*100)}%</b></div>
      <ul class="evl">${x.ev.map(e=>`<li data-n="${e[1]}"><span class="ck">✓</span><span>${esc(e[0])}</span><span class="lk">${x.nodes[e[1]][6]||""}</span></li>`).join("")}</ul>
      <div class="faint" style="font-size:11.5px;margin-top:6px">Hover a line to see where it came from on the graph.</div></div>
    <div class="rsec" id="tBlast"><h4>Other batches hit <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:500">${x.blast.filter(b=>b[0]!=="MF-24117").length} found</span></h4>${bl}</div>
    <div class="rsec" id="tSev"><h4>Severity</h4>
-     <div class="seg" id="seg">${["minor","major","critical"].map(s=>`<button data-s="${s}" class="${sev===s?"on":""}" ${ro?"disabled":""}>${s[0].toUpperCase()+s.slice(1)}${x.sev===s?'<span class="ai">AI</span>':""}</button>`).join("")}</div>
-     ${!ro&&sev!==x.sev?`<div class="warn">You changed the agent's proposal (${x.sev}). The override is recorded in the audit trail.</div>`:""}
+     <div class="seg" id="seg">${["minor","major","critical"].map(s=>`<button data-s="${s}" class="${sev===s?"on":""}" ${ro?"disabled":""}>${s[0].toUpperCase()+s.slice(1)}${x.sev===s?'<span class="ai">Suggested</span>':""}</button>`).join("")}</div>
+     ${!ro&&sev!==x.sev?`<div class="warn">You changed the suggested severity (${x.sev}). The override is recorded in the audit trail.</div>`:""}
    </div>
    <div class="rsec"><h4>Action plan ${!ro?`<button class="linkbtn" id="editPlan">${S.edit[k]?"Done":"Edit"}</button>`:""}</h4>
      ${S.edit[k]&&!ro?`<label class="fl">Fix this occurrence</label><textarea class="ta" data-i="0">${esc(c[0])}</textarea>
@@ -943,7 +939,7 @@ function renderRight(){
      :`<ol class="plan"><li><b>Fix this occurrence</b>${esc(c[0])}</li><li><b>Fix the cause</b>${esc(c[1])}</li><li><b>Stop it happening anywhere</b>${esc(c[2])}</li></ol>`}
    </div>
    <div class="signbar">${ro?`<div class="signed" style="flex:1">✓ Signed by ${d.by} · ${d.at}</div>`
-     :`<span class="faint" style="font-size:12px">Drafted by agent. You decide.</span><button class="btn pri" id="signDev" style="margin-left:auto">Sign deviation <kbd>S</kbd></button>`}</div>`;
+     :`<span class="faint" style="font-size:12px">Prepared draft. You decide.</span><button class="btn pri" id="signDev" style="margin-left:auto">Sign deviation <kbd>S</kbd></button>`}</div>`;
   document.querySelectorAll(".evl li").forEach(li=>{
     li.onmouseenter=()=>document.querySelector(`#gsvg [data-n="${li.dataset.n}"]`)?.classList.add("focus");
     li.onmouseleave=()=>document.querySelector(`#gsvg [data-n="${li.dataset.n}"]`)?.classList.remove("focus")});
@@ -956,11 +952,11 @@ function renderRight(){
 
 /* ================= GUIDED TOUR ================= */
 const TOUR=[
- ["#qlist","The only 4 that need you","Out of 42 entries in this batch record, these 4 broke a rule. Everything else passed automatically. Highest risk is on top.","right"],
- ["#tGraph","How the agent worked it out","The agent followed links between records: the reading, the machine, its sensor, the sensor's calibration. Red boxes are problems, green ones rule things out. Click any box to see the record behind it.","bottom"],
- ["#tCause","The likely cause, with proof","Each claim is backed by evidence from a source system. Hover a line to see it on the graph.","left"],
- ["#tBlast","The catch most tools miss","Other batches that share the same cause. Here, a batch already released to market used the same dryer.","left"],
- ["#tSev","You stay in charge","The agent proposes a severity (marked AI). You can change it; any change is logged.","left"],
+ ["#qlist","The 4 problems that need you","Rules checked 42 lines and flagged some of them. Lines with the same cause are grouped, so you judge 4 problems. Highest risk is on top.","right"],
+ ["#tGraph","How the cause was traced","Follow the links between records: the reading, the machine, its sensor, the sensor's calibration. Red boxes are problems, green ones rule things out. Click any box to see the record behind it.","bottom"],
+ ["#tCause","The likely cause, with proof","Each claim points to a record. Hover a line to see it on the graph.","left"],
+ ["#tBlast","The part that is easy to miss","Other batches that share the same cause. Here, a batch already released to market used the same dryer.","left"],
+ ["#tSev","You stay in charge","A severity is suggested. You can change it; any change is logged.","left"],
  ["#signDev","Sign it","When you agree, sign. The next exception opens automatically.","top"],
  ["#cta","Your next step, always","This button tells you what to do next. After the 4 sign-offs it opens the batch decision: release or hold.","bottom"],
  ["#nav-impact","Also worth a look","See every other batch affected in one place, and every action in the audit trail.","right"]];
@@ -976,7 +972,7 @@ function tourShow(i){
   tourEnd();TI=i;
   let[sel,h,p,side]=TOUR[i];let el=document.querySelector(sel);
   if(!el||!el.offsetParent){if(i+1<TOUR.length)return tourShow(i+1);return tourEnd()}
-  el.scrollIntoView({block:"nearest"});
+  el.scrollIntoView({block:narrow()?"center":"nearest"});
   const r=el.getBoundingClientRect(),pad=6;
   const blk=document.createElement("div");blk.className="tblock";blk.onclick=tourEnd;document.body.appendChild(blk);
   const sp=document.createElement("div");sp.className="spot";
@@ -1005,20 +1001,20 @@ addEventListener("resize",()=>{if(TI>=0)tourShow(TI)});
 function modal(html){$("modal").innerHTML=html;$("mbg").classList.add("on")}
 function closeModal(){$("mbg").classList.remove("on")}
 $("mbg").onclick=e=>{if(e.target===$("mbg"))closeModal()};
-function sigBlock(){return `<div class="sigbox"><div class="avatar">PN</div><div><b>${ME.name}</b><div class="muted" style="font-size:12px">${ME.role} · authenticated via SSO</div></div><span class="faint mono" style="margin-left:auto;font-size:11px">${tnow()}</span></div>`}
+function sigBlock(){return `<div class="sigbox"><div class="avatar">PN</div><div><b>${ME.name}</b><div class="muted" style="font-size:12px">${ME.role} · demo signature, no login</div></div><span class="faint mono" style="margin-left:auto;font-size:11px">${tnow()}</span></div>`}
 function openSignDev(k){
   const x=EX[k],dr=S.draft[k];
   modal(`<div class="mh"><h3>Sign deviation</h3><p>${x.title} · entry ${x.entry}</p></div>
-   <div class="mb"><div class="mlist"><div><span class="sev ${dr.sev}">${dr.sev}</span>Classification${dr.sev!==x.sev?` <span class="faint">(agent proposed ${x.sev})</span>`:""}</div>
+   <div class="mb"><div class="mlist"><div><span class="sev ${dr.sev}">${dr.sev}</span>Classification${dr.sev!==x.sev?` <span class="faint">(suggested ${x.sev})</span>`:""}</div>
      <div><span class="muted" style="width:90px">Affected</span>${x.blast.filter(b=>b[0]!=="MF-24117").map(b=>`<span class="lnk">${b[0]}</span>`).join(" ")||"None"}</div></div>
      <label class="fl">Meaning of signature</label><select class="inp" id="mMean"><option>Reviewed and approved</option><option>Reviewed with comments</option></select>
      <div style="margin-top:12px">${sigBlock()}</div>
-     <label class="chk"><input type="checkbox" id="mAck">I confirm this electronic signature is the legally binding equivalent of my handwritten signature.</label></div>
+     <label class="chk"><input type="checkbox" id="mAck">I reviewed this. (Demo only. A real plant needs an ID and password here.)</label></div>
    <div class="mf"><button class="btn" id="mX">Cancel</button><button class="btn pri" id="mOk" disabled>Sign</button></div>`);
   $("mAck").onchange=()=>$("mOk").disabled=!$("mAck").checked;$("mX").onclick=closeModal;
   $("mOk").onclick=()=>{
     S.disp[k]={sev:dr.sev,c:[...dr.c],by:ME.name,at:tnow(),meaning:$("mMean").value};
-    log("human",`${ME.name} (QA)`,"Deviation signed",`${x.title}: ${dr.sev.toUpperCase()}${dr.sev!==x.sev?` (overrode agent proposal ${x.sev.toUpperCase()})`:""}. ${$("mMean").value}`);
+    log("human",`${ME.name} (QA)`,"Deviation signed",`${x.title}: ${dr.sev.toUpperCase()}${dr.sev!==x.sev?` (changed from suggested ${x.sev.toUpperCase()})`:""}. ${$("mMean").value}`);
     closeModal();toast(`Deviation signed · ${ORDER.filter(k=>!S.disp[k]).length} left`);
     renderQueue();renderRight();renderHeader();
     const nx=ORDER.find(k=>!S.disp[k]);
@@ -1027,6 +1023,7 @@ function openSignDev(k){
 }
 function impacted(){const m={};ORDER.forEach(k=>{if(!S.done[k])return;EX[k].blast.forEach(([b,a,w])=>{(m[b]=m[b]||{acts:[],ex:[]});m[b].acts.push(a);m[b].ex.push({k,a,w})})});
   for(const b in m){const a=m[b].acts;m[b].act=a.includes("Hold")?"Hold":a.includes("Assess")?"Assess":"None"}return m}
+const HOLD_REASON="Hold pending L-7781 retest result and TT-204 as-found calibration.";
 function openDecision(){
   if(!allDisp())return;
   const maj=ORDER.filter(k=>SEVW[S.disp[k].sev]>=2);
@@ -1038,15 +1035,18 @@ function openDecision(){
     <label class="fl">Decision</label>
     <div class="seg" id="dSeg"><button data-d="hold" class="${rec==="hold"?"on":""}">Hold</button><button data-d="release" class="${rec==="release"?"on":""}">Release</button></div>
     <div id="dWarn"></div>
-    <label class="fl">Reason</label><textarea class="ta" id="dReason">${maj.length?"Hold pending L-7781 retest result and TT-204 as-found calibration.":"All deviations minor with no product impact."}</textarea>
+    <label class="fl">Reason</label><textarea class="ta" id="dReason">${maj.length?HOLD_REASON:""}</textarea><div id="dErr" class="faint" style="font-size:12px;margin-top:4px"></div>
     <div style="margin-top:12px">${sigBlock()}</div>
-    <label class="chk"><input type="checkbox" id="dAck">I confirm this electronic signature is the legally binding equivalent of my handwritten signature.</label></div>
+    <label class="chk"><input type="checkbox" id="dAck">I reviewed this. (Demo only. A real plant needs an ID and password here.)</label></div>
    <div class="mf"><button class="btn" id="dX">Cancel</button><button class="btn pri" id="dOk" disabled>Sign decision</button></div>`);
   let dec=rec;
   const warn=()=>$("dWarn").innerHTML=dec==="release"&&maj.length?`<div class="warn">${maj.length} major deviation(s) are open. Releasing needs a documented justification.</div>`:"";
   warn();
-  document.querySelectorAll("#dSeg button").forEach(b=>b.onclick=()=>{dec=b.dataset.d;document.querySelectorAll("#dSeg button").forEach(x=>x.classList.toggle("on",x===b));warn()});
-  $("dAck").onchange=()=>$("dOk").disabled=!$("dAck").checked;$("dX").onclick=closeModal;
+  document.querySelectorAll("#dSeg button").forEach(b=>b.onclick=()=>{dec=b.dataset.d;document.querySelectorAll("#dSeg button").forEach(x=>x.classList.toggle("on",x===b));
+    const t=$("dReason");if(dec==="release"&&t.value===HOLD_REASON)t.value="";if(dec==="hold"&&!t.value&&maj.length)t.value=HOLD_REASON;warn();check()});
+  const check=()=>{const err=BatchRules.decisionError(dec,maj.length,$("dReason").value);$("dErr").textContent=err||"";$("dOk").disabled=!!err||!$("dAck").checked};
+  $("dReason").oninput=check;check();
+  $("dAck").onchange=check;$("dX").onclick=closeModal;
   $("dOk").onclick=()=>{S.decision=dec;S.reason=$("dReason").value;
     log("human",`${ME.name} (QA)`,dec==="hold"?"Batch placed on hold":"Batch released",`Reviewed and approved. Reason: ${S.reason}`);
     others.forEach(([b,v])=>log("system","BatchLens","Action created",`${v.act} on ${b}: ${v.ex.map(e=>EX[e.k].title).join("; ")}`));
@@ -1062,7 +1062,7 @@ function renderFinal(){
   $("center").innerHTML=`<div class="final">
     <div class="big" style="background:${hold?"var(--red-50)":"var(--grn-50)"};color:${hold?"var(--red)":"var(--grn)"}"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px">${hold?'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>':'<path d="M20 6L9 17l-5-5"/>'}</svg></div>
     <h2>Batch MF-24117 ${hold?"placed on hold":"released"}</h2>
-    <p>Reviewed 4 exceptions instead of 42 entries. ${others.length} follow-up actions created on other batches.</p>
+    <p>Judged ${ORDER.length} problems covering ${FLAGGED.size} flagged lines, out of 42. ${others.length} follow-up actions created on other batches.</p>
     <div class="list">${others.map(([b,v])=>`<div><span class="act ${v.act}">${v.act}</span><b class="mono">${b}</b><span class="muted">${BATCHES[b]}</span><span style="margin-left:auto;font-size:12px" class="muted">${v.ex.length} deviation${v.ex.length>1?"s":""}</span></div>`).join("")}</div>
     <div style="display:flex;gap:8px;justify-content:center;margin-top:18px"><button class="btn" onclick="go('impact')">See impact map</button><button class="btn" onclick="go('audit')">Open audit trail</button><button class="btn pri" onclick="go('roi')">See the business case</button></div></div>`;
 }
@@ -1122,16 +1122,18 @@ function calc(){
   $("rHeroS").textContent=`${inr(cost)} review effort + ${inr(carry)} carrying cost (12% on inventory released earlier)`;
   $("rH").textContent=Math.round(hrs).toLocaleString("en-IN");$("rF").textContent=(hrs/160).toFixed(1);$("rW").textContent=inr(wc);
   const row=(l,a,b,u,mx)=>`<div class="cr"><span>${l}</span><div class="tr"><i class="a" style="width:${a/mx*100}%"></i><i class="b" style="width:${b/mx*100}%"></i></div><span class="num"><b>${a}</b> → <b style="color:var(--acc)">${b}</b> ${u}</span></div>`;
-  $("rCmp").innerHTML=row("Review per batch",R.m,R.n,"h",Math.max(R.m,R.n))+row("Release cycle",R.d,R.e,"days",Math.max(R.d,R.e))+row("Entries read per batch",42,4,"",42)+row("Other batches flagged at review",0,3,"",3);
+  $("rCmp").innerHTML=row("Review per batch",R.m,R.n,"h",Math.max(R.m,R.n))+row("Release cycle",R.d,R.e,"days",Math.max(R.d,R.e))+row("Lines to look at",42,FLAGGED.size,"",42);
 }
 
 /* ================= AUDIT ================= */
 function renderAudit(){
-  $("auditChips").innerHTML=[["all","All"],["human","People"],["agent","Agent"],["system","System"]].map(([v,l])=>`<button class="fchip ${S.af===v?"on":""}" data-a="${v}">${l} <span class="faint">${v==="all"?S.audit.length:S.audit.filter(a=>a.kind===v).length}</span></button>`).join("")+
-    `<span class="faint" style="margin-left:auto;font-size:12px">Chain intact ✓</span>`;
+  const bad=BatchRules.firstBroken([...S.audit].reverse());
+  $("auditChips").innerHTML=[["all","All"],["human","People"],["system","System"]].map(([v,l])=>`<button class="fchip ${S.af===v?"on":""}" data-a="${v}">${l} <span class="faint">${v==="all"?S.audit.length:S.audit.filter(a=>a.kind===v).length}</span></button>`).join("")+
+    `<span style="margin-left:auto;font-size:12px;color:${bad<0?"var(--grn)":"var(--red)"}" id="chain">${bad<0?"Checked: chain intact ✓":"Chain broken at event "+(bad+1)}</span><button class="btn sm" id="tamper">${S.tamper?"Undo the edit":"Try editing an old event"}</button>`;
+  $("tamper").onclick=()=>{const ev=S.audit[S.audit.length-1];if(S.tamper){ev.detail=S.tamper;S.tamper=null}else{S.tamper=ev.detail;ev.detail+=" (edited)"}renderAudit()};
   document.querySelectorAll("#auditChips .fchip").forEach(b=>b.onclick=()=>{S.af=b.dataset.a;renderAudit()});
   const rows=S.audit.filter(a=>S.af==="all"||a.kind===S.af);
-  $("auditBody").innerHTML=rows.map(a=>`<tr><td class="mono faint">${a.t}</td><td><span class="who"><i class="${a.kind==="agent"?"ag":a.kind==="human"?"hu":"sy"}">${a.kind==="agent"?"AI":a.kind==="human"?"PN":"SY"}</i>${esc(a.actor)}</span></td><td><b>${esc(a.action)}</b></td><td class="muted">${esc(a.detail)}</td><td class="hash">${a.h}</td></tr>`).join("");
+  $("auditBody").innerHTML=rows.map(a=>`<tr><td class="mono faint">${a.t}</td><td><span class="who"><i class="${a.kind==="agent"?"ag":a.kind==="human"?"hu":"sy"}">${a.kind==="agent"?"AI":a.kind==="human"?"PN":"SY"}</i>${esc(a.actor)}</span></td><td><b>${esc(a.action)}</b></td><td class="muted">${esc(a.detail)}</td><td class="hash" title="${a.h}">${a.h.slice(0,8)}</td></tr>`).join("");
 }
 
 /* ================= SHORTCUTS ================= */
@@ -1143,10 +1145,9 @@ $("helpBtn").onclick=help;
 function about(e){e&&e.preventDefault();modal(`<div class="mh"><h3>About this prototype</h3><p>A front-end prototype built to show the experience of review-by-exception batch release.</p></div>
   <div class="mb about">
    <div class="grid">
-    <div class="bx g"><b>Real</b><ul><li>Product design and user flow</li><li>Plant data model (ontology)</li><li>Exception and impact logic</li><li>E-signature and audit-trail patterns</li><li>SQL schema and rules in <a href="https://github.com/virajsangale10/batchlens/tree/main/backend" target="_blank" rel="noopener">/backend</a></li></ul></div>
-    <div class="bx a"><b>Simulated here</b><ul><li>All batches, people and numbers</li><li>The agent's steps are scripted, not a live LLM</li><li>No connection to real plant systems</li><li>ROI defaults are illustrative</li></ul></div>
+    <div class="bx g"><b>Real</b><ul><li>The rules: they check all 42 lines in your browser</li><li>Grouping by cause, and finding other batches</li><li>The audit chain check (SHA-256)</li><li>The same rules in SQL, <a href="https://github.com/virajsangale10/batchlens/tree/main/backend" target="_blank" rel="noopener">tested to match</a></li></ul></div>
+    <div class="bx a"><b>Made up or prepared</b><ul><li>All batches, people and numbers</li><li>The trace, cause and action text for each problem</li><li>No AI, no login, no link to plant systems</li><li>No QA reviewer has tested it yet</li></ul></div>
    </div>
-   <div class="stack"><b>How the production version works:</b> the plant data model lives in Postgres and is fed from eBMR, LIMS, CMMS, ERP, LMS and DMS. Deterministic SQL rules find exceptions first. An LLM agent then investigates each exception through typed tool calls over the model, and cites SOP clauses using retrieval (RAG). React front end, FastAPI back end. AI only proposes; a named person always signs.</div>
    <p style="font-size:12.8px;margin:12px 0 4px">Read the <a href="PRD.html" target="_blank">product doc (PRD)</a> or the <a href="https://github.com/virajsangale10/batchlens" target="_blank" rel="noopener">code on GitHub</a>. Built by Viraj Sangale.</p>
   </div>
   <div class="mf"><button class="btn" onclick="closeModal()">Close</button></div>`)}
@@ -1173,7 +1174,10 @@ $("tourSkip").onclick=()=>{$("tour").style.display="none"};
 $("resetBtn").onclick=()=>{tourEnd();ORDER.forEach(k=>S.run[k]=false);fresh();boot();$("tour").style.display="grid";go("review");toast("Demo reset")};
 function renderAll(){renderHeader();renderQueue();renderCenter();renderRight();if(S.view!=="review")go(S.view)}
 function boot(){log("system","eBMR","Batch record closed","MF-24117 submitted for QA review by K. Iyer, 42 entries");
-  log("system","BatchLens","Rules check complete","42 entries checked against master batch record: 38 passed, 4 exceptions");renderAll()}
+  log("system","BatchLens","Rules check complete",`42 lines checked: ${42-FLAGGED.size} passed, ${FLAGGED.size} flagged, ${PROBLEMS.length} causes`);renderAll()}
+const setAll=(c,v)=>document.querySelectorAll(c).forEach(e=>e.textContent=v);
+setAll(".n-flag",FLAGGED.size);setAll(".n-pass",E.length-FLAGGED.size);setAll(".n-prob",PROBLEMS.length);
+setAll(".n-batch",new Set(PROBLEMS.flatMap(p=>BatchRules.relatedBatches(p.cause,"MF-24117"))).size);
 boot();
 </script>
 </body>

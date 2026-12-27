@@ -13,11 +13,11 @@ WHERE batch_id = :batch
 UNION ALL
 -- Rule 2: second-person verification missing
 SELECT ref, parameter, 'MISSING_VERIFIER',
-       'recorded by ' || recorded_by || ', no verifier'
+       'recorded by ' || recorded_by || CASE WHEN verified_by = recorded_by THEN ', verified by the same person' ELSE ', no verifier' END
 FROM entry
 WHERE batch_id = :batch
   AND needs_verification = 1
-  AND (verified_by IS NULL OR verified_by = '')
+  AND (verified_by IS NULL OR verified_by = '' OR verified_by = recorded_by)
 
 UNION ALL
 -- Rule 3: material lot used after its retest date
@@ -52,5 +52,11 @@ WHERE e.batch_id = :batch
           AND t.sop_id = s.id
           AND t.rev = s.current_rev
           AND t.completed_on <= e.recorded_on)
+
+UNION ALL
+-- Rule 6: nothing recorded. Missing data is its own exception, never a pass.
+SELECT ref, parameter, 'MISSING_VALUE', 'nothing recorded'
+FROM entry
+WHERE batch_id = :batch AND value_num IS NULL AND (value_text IS NULL OR value_text = '')
 
 ORDER BY ref, rule;

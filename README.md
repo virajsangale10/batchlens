@@ -1,63 +1,55 @@
 # BatchLens
 
-**Review-by-exception batch release for pharma QA.** Show reviewers only what broke, explain why it broke, and find every other batch it touched.
+**Batch review for pharma QA that shows only what broke a rule, grouped by cause.**
 
-**[Live demo](https://virajsangale10.github.io/batchlens/)** · **[Product doc (PRD)](https://virajsangale10.github.io/batchlens/PRD.html)** · best on a laptop · about 2 minutes
+**[Live demo](https://virajsangale10.github.io/batchlens/)** · **[Product doc (PRD)](https://virajsangale10.github.io/batchlens/PRD.html)** · about 2 minutes, works on a phone
 
----
+Product and design by Viraj Sangale. Code written with Claude Code. All plant data is made up, and no QA reviewer has tested it yet.
 
 ## The idea
 
-A QA reviewer reads 300+ batch record entries before releasing a batch, then checks calibration, lab, training and SOP systems one by one to investigate anything odd. BatchLens:
+A quality reviewer reads a batch record line by line before a batch can ship, then opens other systems to work out why something is wrong. BatchLens:
 
-1. **Checks every entry with deterministic rules** and surfaces only the exceptions (4 of 42 in the demo).
-2. **Investigates each exception** by following links through a plant data model: entry → equipment → instrument → calibration, or entry → material lot → certificate of analysis.
-3. **Finds the blast radius:** other batches sharing the same root cause. In the demo, an overdue temperature probe links to a batch already released to market.
-4. **Keeps a human in charge:** the agent proposes, the reviewer e-signs, and everything goes into a hash-chained audit trail.
+1. **Checks every line with fixed rules.** In the demo, 10 of 42 lines break a rule.
+2. **Groups them by cause.** Those 10 lines come down to 4 problems. One untrained signer explains six of them.
+3. **Finds other batches with the same cause.** An overdue temperature probe leads to a batch that has already shipped.
+4. **Leaves the decision to a person.** Release needs a written reason, and every action goes into a log that shows if it was edited.
 
-## What's real and what's simulated
+## What is real and what is not
 
-| Real | Simulated |
+| Real | Made up or prepared |
 |---|---|
-| Product design, user flow and UI | All batches, people and numbers (synthetic) |
-| Data model, rule checks and impact query in SQL ([`backend/`](backend)) | The agent's investigation in the UI is scripted, not a live LLM |
-| Agent tool definitions in tool-use format | No connection to real plant systems |
-| E-signature and audit-trail patterns | ROI defaults are illustrative |
+| The rules, which check all 42 lines in your browser ([`rules.js`](rules.js)) | All batches, people and numbers |
+| Grouping by cause, and finding other batches | The step-by-step trace, cause text and suggested actions for each problem |
+| The same rules written separately in SQL ([`backend/`](backend)) | Sign-in and signatures |
+| The SHA-256 log check (try "Try editing an old event") | The time and cost calculator's starting numbers |
 
-The UI runs entirely in the browser. The SQL in `backend/` produces the same exceptions and impacted batches the UI shows, from the seed data.
+There is **no AI in the demo** and no link to real plant systems. `backend/agent_tools.py` defines tools that an AI model could call later. Nothing calls them today.
 
-## Repository
+## Run the checks
 
-```
-index.html                  the prototype (single file, no build step)
-PRD.md                      product requirements
-backend/
-  schema.sql                plant data model
-  seed.sql                  synthetic data
-  queries/exceptions.sql    5 review-by-exception rules
-  queries/impact.sql        other batches sharing a root cause
-  agent_tools.py            typed tools an LLM agent calls (Python, stdlib only)
-  run.mjs                   same checks with Node 22.5+, no Python needed
-```
-
-## Run the backend checks
+Needs Node 22.5 or newer. Nothing to install.
 
 ```bash
-python backend/agent_tools.py     # Python 3.9+
-# or
-node backend/run.mjs MF-24117     # Node 22.5+
+node --test tests/*.test.mjs      # 25 tests
+node backend/run.mjs MF-24117     # the SQL version of the rules
 ```
 
-Expected: 4 entries with exceptions in MF-24117, and 3 other batches affected (MF-24112 via the dryer, MF-24115 via the dryer and an untrained signer, MF-24120 via the expired lot).
+The tests:
+- plant faults by hand (a wrong weight, a blank reading, someone verifying their own work) and check each is caught
+- check that values exactly on a limit pass
+- check that the browser rules and the SQL rules flag the same lines and the same batches
 
-## Production architecture (next)
+They show that the rules do what I meant. They do not show that these are the right rules for a real plant. Only a QA reviewer can say that.
 
-React front end → FastAPI → Postgres data model fed from eBMR, LIMS, CMMS, ERP, LMS and DMS. Rules run first; an LLM agent then investigates through the tools in `agent_tools.py` and cites SOP clauses using retrieval. AI only proposes; a named person always signs.
+## Files
 
-## Keyboard shortcuts
+```
+index.html              the demo
+rules.js                the rules, grouping, and log check
+tests/                  25 tests
+PRD.md                  problem, choices, risks, what I would test
+backend/                the same rules in SQLite, with all 42 lines
+```
 
-`J` / `K` next / previous exception · `I` investigate · `Shift+I` investigate all · `S` sign · `D` batch decision · `1` to `6` switch views · `?` help
-
----
-
-Built by Viraj Sangale. All data is synthetic.
+Shortcuts: `J`/`K` next or previous problem, `I` show the trace, `S` sign, `D` batch decision, `?` help.
